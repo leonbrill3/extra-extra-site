@@ -1,0 +1,2509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Extra! Extra!</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=Special+Elite&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  /* ===== EXTRA! EXTRA! — GOLDEN GASLIGHT =====
+     Warm sepia, aged newspaper cream, amber gaslight glow,
+     brick red accents, warm 1899 New York City feel */
+
+  body {
+    background: #E8E4D8;
+    color: #1A1A1A;
+    font-family: 'Special Elite', 'Courier New', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+    background-image:
+      radial-gradient(ellipse at 50% 0%, rgba(212, 165, 32, 0.12) 0%, transparent 60%),
+      radial-gradient(ellipse at 50% 100%, rgba(180, 160, 130, 0.2) 0%, transparent 60%);
+  }
+
+  #game-container {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 20px;
+    min-height: 100vh;
+  }
+
+  /* Music button */
+  #music-btn {
+    position: fixed;
+    bottom: 12px; right: 12px;
+    width: 44px; height: 44px;
+    border-radius: 50%;
+    background: linear-gradient(180deg, #4A3828, #3A2818);
+    border: 2px solid #8B6914;
+    color: #E8C34A;
+    font-size: 1.3em;
+    cursor: pointer;
+    z-index: 101;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+    transition: all 0.2s;
+  }
+  #music-btn:hover {
+    background: #5A4830;
+    border-color: #E8C34A;
+    transform: scale(1.1);
+  }
+  /* Spotify iframe hidden offscreen, only shown when toggled */
+  #spotify-player {
+    position: fixed;
+    bottom: 64px; right: 12px;
+    width: 300px;
+    z-index: 100;
+    display: none;
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.4);
+  }
+  #spotify-player.open {
+    display: block;
+  }
+  #spotify-player iframe {
+    border: none;
+    width: 300px;
+    height: 380px;
+    border-radius: 12px;
+  }
+
+  h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 2.8em;
+    text-align: center;
+    color: #8B2500;
+    text-shadow: 0 0 20px rgba(139, 37, 0, 0.3), 2px 2px 0 #C4962A, 4px 4px 8px rgba(0,0,0,0.3);
+    margin-bottom: 2px;
+    letter-spacing: 3px;
+  }
+
+  .subtitle {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1em;
+    text-align: center;
+    color: #8B6914;
+    margin-bottom: 5px;
+    letter-spacing: 4px;
+    text-transform: uppercase;
+    text-shadow: none;
+  }
+
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4em;
+    text-align: center;
+    color: #6B4A12;
+    margin-bottom: 20px;
+  }
+
+  h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5em;
+    color: #8B2500;
+    margin-bottom: 15px;
+    border-bottom: 2px solid #B8A890;
+    padding-bottom: 8px;
+  }
+
+  .newspaper-border {
+    border: 3px double #8B6914;
+    padding: 25px;
+    margin: 15px 0;
+    background: #DDD8CC;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  }
+
+  .stats-bar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+    padding: 12px;
+    background: #DDD8CC;
+    border: 2px solid #A89880;
+    border-radius: 6px;
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.5);
+  }
+
+  .stat {
+    text-align: center;
+    padding: 6px;
+    background: #DDD8CC;
+    border-radius: 4px;
+    border: 1px solid #A89880;
+  }
+
+  .stat-label { font-size: 0.7em; color: #6B5A48; text-transform: uppercase; letter-spacing: 1px; }
+  .stat-value { font-size: 1.3em; color: #8B2500; font-weight: bold; font-family: 'Playfair Display', serif; }
+
+  .energy-bar { width: 100%; height: 10px; background: #B8B0A0; border-radius: 5px; margin-top: 4px; overflow: hidden; }
+  .energy-fill { height: 100%; background: linear-gradient(90deg, #C4722A, #D4A520, #6B8E23); border-radius: 5px; transition: width 0.5s ease; }
+
+  .narrative {
+    font-size: 1.05em;
+    line-height: 1.8;
+    margin: 15px 0;
+    padding: 20px;
+    background: #DDD8CC;
+    border-left: 4px solid #8B2500;
+    border-radius: 0 6px 6px 0;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.3);
+  }
+
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px 20px;
+    margin: 8px 0;
+    background: linear-gradient(180deg, #C8C0A8, #B8B098);
+    color: #1A1A1A;
+    border: 2px solid #8B6914;
+    border-radius: 6px;
+    font-family: 'Special Elite', monospace;
+    font-size: 1.05em;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    text-align: left;
+  }
+
+  .btn:hover {
+    background: linear-gradient(180deg, #A08868, #8B7858);
+    border-color: #8B2500;
+    transform: translateX(5px);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.15);
+  }
+
+  .btn:active { transform: translateX(3px); }
+  .btn:disabled { opacity: 0.35; cursor: default; transform: none !important; box-shadow: none !important; border-color: #B8A890 !important; }
+
+  .btn-icon { margin-right: 10px; font-size: 1.2em; }
+
+  input, select {
+    width: 100%;
+    padding: 12px;
+    margin: 8px 0 16px 0;
+    background: #DDD8CC;
+    color: #1A1A1A;
+    border: 2px solid #A89880;
+    border-radius: 4px;
+    font-family: 'Special Elite', monospace;
+    font-size: 1em;
+  }
+
+  input:focus, select:focus { outline: none; border-color: #8B6914; box-shadow: 0 0 12px rgba(139, 105, 20, 0.3); }
+  select option { background: #E8E4D8; }
+  label { color: #6B4A12; font-size: 0.95em; letter-spacing: 1px; }
+
+  .headline {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.5em;
+    text-align: center;
+    color: #fff;
+    padding: 15px;
+    border: 3px double #8B2500;
+    margin: 15px 0;
+    background: linear-gradient(180deg, #5A3A1A, #3A2510);
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-shadow: 0 0 10px rgba(255,255,255,0.3);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.2);
+  }
+
+  .result-box { padding: 15px; margin: 10px 0; border-radius: 6px; font-size: 1.02em; line-height: 1.6; }
+  .result-good { background: rgba(60, 120, 30, 0.1); border: 1px solid #4A8020; color: #2A6010; }
+  .result-bad { background: rgba(180, 50, 20, 0.1); border: 1px solid #8B2500; color: #8B2500; }
+  .result-neutral { background: rgba(139, 105, 20, 0.08); border: 1px solid #A89880; color: #3A2A18; }
+
+  .day-header { font-family: 'Playfair Display', serif; font-size: 1.1em; color: #6B5A48; text-align: center; margin: 8px 0; }
+
+  .character-badge {
+    display: inline-block;
+    padding: 3px 10px;
+    background: #B8A890;
+    border: 1px solid #8B6914;
+    border-radius: 12px;
+    font-size: 0.85em;
+    color: #3A2A18;
+    margin: 2px;
+  }
+
+  /* NPC dialogue with speaker button */
+  .npc-dialogue {
+    padding: 15px;
+    margin: 10px 0;
+    background: #D8D2C4;
+    border-radius: 8px;
+    border: 1px solid #A89880;
+    position: relative;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  }
+
+  .npc-name { color: #8B2500; font-weight: bold; font-family: 'Playfair Display', serif; font-size: 1.1em; }
+  .npc-title-tag { color: #6B5A48; font-size: 0.8em; }
+  .npc-text { margin-top: 5px; color: #1A1A1A; line-height: 1.6; }
+
+
+  @keyframes pulse {
+    0%, 100% { box-shadow: 0 0 5px rgba(181,67,42,0.5); }
+    50% { box-shadow: 0 0 15px rgba(181,67,42,0.8); }
+  }
+
+  .fade-in { animation: fadeIn 0.5s ease-in; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+  .gender-select { display: flex; gap: 10px; margin: 8px 0 16px 0; }
+
+  .gender-btn {
+    flex: 1; padding: 12px; background: #DDD8CC; color: #6B5A48; border: 2px solid #A89880;
+    border-radius: 6px; font-family: 'Special Elite', monospace; font-size: 1em; cursor: pointer;
+    transition: all 0.25s ease; text-align: center;
+  }
+  .gender-btn:hover { border-color: #8B6914; color: #1A1A1A; }
+  .gender-btn.selected { border-color: #8B2500; color: #8B2500; background: #B8A890; box-shadow: 0 0 10px rgba(139, 37, 0, 0.15); }
+
+  .strike-meter { width: 100%; height: 22px; background: #B8B0A0; border: 2px solid #A89880; border-radius: 10px; overflow: hidden; margin: 10px 0; }
+  .strike-fill {
+    height: 100%; background: linear-gradient(90deg, #8B2500, #C4722A, #D4A520); border-radius: 8px;
+    transition: width 0.6s ease; display: flex; align-items: center; justify-content: center;
+    font-size: 0.7em; color: #fff; font-weight: bold; text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+  }
+
+  .math-gate {
+    border: 2px solid #8B6914;
+    background: #DDD8CC;
+    padding: 25px;
+    margin: 15px 0;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 0 20px rgba(212, 165, 32, 0.1);
+  }
+
+  .math-gate .question { font-family: 'Playfair Display', serif; font-size: 1.8em; color: #8B2500; margin: 15px 0; text-shadow: 0 0 10px rgba(212,165,32,0.3); }
+  .math-gate input { width: 120px; text-align: center; font-size: 1.3em; margin: 10px auto; display: block; }
+  .math-gate .hint { color: #6B5A48; font-size: 0.85em; margin-top: 8px; }
+  .math-gate .error { color: #E88; margin-top: 10px; font-size: 0.95em; }
+
+  .ending-screen { text-align: center; padding: 20px; }
+  .ending-screen h2 { font-size: 2em; color: #8B6914; margin-bottom: 15px; }
+
+  .final-stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; margin: 20px 0; }
+  .final-stat { padding: 15px; background: #DDD8CC; border: 2px solid #A89880; border-radius: 8px; text-align: center; }
+  .final-stat .number { font-family: 'Playfair Display', serif; font-size: 2em; color: #8B2500; }
+  .final-stat .label-text { color: #6B5A48; font-size: 0.85em; margin-top: 5px; }
+
+  .chapter-title { font-family: 'Playfair Display', serif; font-size: 1.8em; text-align: center; color: #8B2500; margin: 15px 0; text-shadow: none; }
+  .location-tag { text-align: center; color: #6B5A48; font-size: 0.85em; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 15px; }
+
+  .song-quote {
+    font-style: italic; text-align: center; color: #6B4A12; padding: 12px 20px; margin: 12px 0;
+    border: 1px dashed #A89880; background: rgba(139, 105, 20, 0.08); border-radius: 6px; font-size: 1.05em;
+  }
+  .song-label { font-size: 0.75em; color: #6B5A48; display: block; margin-top: 6px; font-style: normal; }
+
+  /* Santa Fe reward */
+  .santa-fe-scene {
+    background: linear-gradient(180deg, #1a3a5a, #D4A520, #CC6600);
+    border-radius: 12px;
+    padding: 30px;
+    margin: 20px 0;
+    text-align: center;
+    color: #fff;
+    text-shadow: 1px 1px 4px rgba(0,0,0,0.5);
+    box-shadow: 0 0 30px rgba(212, 165, 32, 0.4);
+  }
+
+  .santa-fe-scene h2 {
+    font-size: 2em;
+    color: #fff;
+    margin-bottom: 10px;
+    text-shadow: 2px 2px 6px rgba(0,0,0,0.6);
+  }
+
+  .santa-fe-scene .desert {
+    font-size: 3em;
+    margin: 15px 0;
+    line-height: 1.2;
+  }
+
+  .ticket {
+    display: inline-block;
+    background: #fff;
+    color: #333;
+    padding: 20px 30px;
+    border-radius: 8px;
+    margin: 15px 0;
+    font-family: 'Playfair Display', serif;
+    border: 3px dashed #8B2500;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+    transform: rotate(-2deg);
+  }
+
+  .ticket .ticket-title {
+    font-size: 0.8em;
+    color: #C4722A;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+  }
+
+  .ticket .ticket-dest {
+    font-size: 1.6em;
+    color: #C85A30;
+    margin: 5px 0;
+    text-shadow: none;
+  }
+
+  .ticket .ticket-passenger {
+    font-size: 1em;
+    color: #555;
+  }
+
+  #game { padding-bottom: 70px; }
+</style>
+</head>
+<body>
+
+<!-- No external dependencies for music -->
+
+<div id="game-container">
+  <div id="game"></div>
+</div>
+
+<!-- Music play button + hidden Spotify player -->
+<button id="music-btn" onclick="toggleSpotify()" title="Music">&#9654;</button>
+<div id="spotify-player">
+  <iframe id="spotify-iframe"
+    src="https://open.spotify.com/embed/album/32eXHTv7F0IonWgI3rrL75?utm_source=generator&theme=0"
+    allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture"
+    loading="lazy"></iframe>
+</div>
+
+<script>
+let spotifyOpen = false;
+function toggleSpotify() {
+  spotifyOpen = !spotifyOpen;
+  document.getElementById("spotify-player").classList.toggle("open", spotifyOpen);
+  document.getElementById("music-btn").innerHTML = spotifyOpen ? "&#10005;" : "&#9654;";
+}
+
+let npcCounter = 0;
+
+// ========================
+// BACKGROUND MUSIC (Spotify Embed)
+// Album: Broadway soundtrack
+// Individual tracks for scene-appropriate music switching
+// ========================
+const SPOTIFY_TRACKS = [
+  { title: "Carrying The Banner", id: "4GVZDS6lAKoHUorptx88gd" },
+  { title: "The World Will Know", id: "2eW2fyEnpti6MtFIDHMSnG" },
+  { title: "Seize The Day", id: "6antzS0gywbS0FSNzAPs7c" },
+  { title: "King Of New York", id: "4whN1wipW7Edocc9YTIpJZ" },
+  { title: "Santa Fe", id: "3BCzEMLF4nWKLNwKn3m2Hn" },
+  { title: "Watch What Happens", id: "3wYLkvIoLfU0h1Wrom3tua" },
+  { title: "Once And For All", id: "4wvPE9IX8kuVVbzDowpaPj" },
+  { title: "Brooklyn's Here", id: "6uroT5LjBQDxrVWK8ToMeM" },
+  { title: "Something To Believe In", id: "3Y44ooO6eAlfbhbs8H6nPa" },
+  { title: "That's Rich", id: "0IAjGkCFpGUbJOXncRbukq" },
+];
+
+let currentTrack = 0;
+
+// Switch Spotify embed to a specific track
+function playSpotifyTrack(i) {
+  currentTrack = i % SPOTIFY_TRACKS.length;
+  const t = SPOTIFY_TRACKS[currentTrack];
+  const iframe = document.getElementById("spotify-iframe");
+  if (iframe) {
+    iframe.src = "https://open.spotify.com/embed/track/" + t.id + "?utm_source=generator&theme=0";
+  }
+}
+
+// Default: show the full album so user can browse all songs
+function showAlbum() {
+  const iframe = document.getElementById("spotify-iframe");
+  if (iframe) {
+    iframe.src = "https://open.spotify.com/embed/album/32eXHTv7F0IonWgI3rrL75?utm_source=generator&theme=0";
+  }
+}
+
+// ========================
+// MATH GATES
+// ========================
+// Math questions by difficulty tier
+const MATH_TIERS = [
+  // Tier 0: Easy square roots (mathSolved 0-2)
+  { label: "Square Roots", hint: "What number times itself equals the number inside?", questions: [
+    { q: "\u221A4", a: 2 }, { q: "\u221A9", a: 3 }, { q: "\u221A16", a: 4 },
+    { q: "\u221A25", a: 5 }, { q: "\u221A1", a: 1 }, { q: "\u221A36", a: 6 },
+  ]},
+  // Tier 1: Harder square roots (mathSolved 3-5)
+  { label: "Square Roots", hint: "What number times itself equals the number inside?", questions: [
+    { q: "\u221A49", a: 7 }, { q: "\u221A64", a: 8 }, { q: "\u221A81", a: 9 },
+    { q: "\u221A100", a: 10 }, { q: "\u221A121", a: 11 }, { q: "\u221A144", a: 12 },
+  ]},
+  // Tier 2: Multiplication (mathSolved 6-9)
+  { label: "Multiplication", hint: "Multiply the two numbers together!", questions: [
+    { q: "7 \u00D7 8", a: 56 }, { q: "6 \u00D7 9", a: 54 }, { q: "8 \u00D7 9", a: 72 },
+    { q: "12 \u00D7 7", a: 84 }, { q: "11 \u00D7 6", a: 66 }, { q: "9 \u00D7 9", a: 81 },
+    { q: "7 \u00D7 7", a: 49 }, { q: "12 \u00D7 8", a: 96 },
+  ]},
+  // Tier 3: Division (mathSolved 10-13)
+  { label: "Division", hint: "How many times does the second number fit into the first?", questions: [
+    { q: "56 \u00F7 8", a: 7 }, { q: "72 \u00F7 9", a: 8 }, { q: "63 \u00F7 7", a: 9 },
+    { q: "84 \u00F7 12", a: 7 }, { q: "96 \u00F7 8", a: 12 }, { q: "48 \u00F7 6", a: 8 },
+    { q: "108 \u00F7 9", a: 12 }, { q: "77 \u00F7 7", a: 11 },
+  ]},
+  // Tier 4: Exponents & mixed (mathSolved 14-19)
+  { label: "Powers & Exponents", hint: "Multiply the base number by itself the number of times shown!", questions: [
+    { q: "2\u00B3", a: 8 }, { q: "3\u00B2", a: 9 }, { q: "5\u00B2", a: 25 },
+    { q: "4\u00B2", a: 16 }, { q: "2\u2074", a: 16 }, { q: "6\u00B2", a: 36 },
+    { q: "3\u00B3", a: 27 }, { q: "2\u2075", a: 32 }, { q: "7\u00B2", a: 49 },
+  ]},
+  // Tier 5: Two-step problems (mathSolved 20-29)
+  { label: "Two-Step Problems", hint: "Do each operation in order!", questions: [
+    { q: "3 \u00D7 4 + 5", a: 17 }, { q: "10 - 2 \u00D7 3", a: 4 }, { q: "8 + 7 \u00D7 2", a: 22 },
+    { q: "20 \u00F7 4 + 6", a: 11 }, { q: "5 \u00D7 5 - 8", a: 17 }, { q: "9 \u00D7 3 - 12", a: 15 },
+    { q: "6 + 8 \u00D7 4", a: 38 }, { q: "100 \u00F7 10 + 15", a: 25 }, { q: "7 \u00D7 7 - 9", a: 40 },
+  ]},
+  // Tier 6: Bigger multiplication (mathSolved 30-39)
+  { label: "Big Multiplication", hint: "Break it into parts if it helps!", questions: [
+    { q: "13 \u00D7 4", a: 52 }, { q: "15 \u00D7 6", a: 90 }, { q: "12 \u00D7 12", a: 144 },
+    { q: "14 \u00D7 7", a: 98 }, { q: "16 \u00D7 5", a: 80 }, { q: "11 \u00D7 13", a: 143 },
+    { q: "18 \u00D7 4", a: 72 }, { q: "25 \u00D7 4", a: 100 }, { q: "15 \u00D7 15", a: 225 },
+  ]},
+  // Tier 7: Mixed hard (mathSolved 40+)
+  { label: "Master Math", hint: "You're a math legend — use everything you know!", questions: [
+    { q: "8\u00B2 + 6", a: 70 }, { q: "\u221A144 \u00D7 3", a: 36 }, { q: "15 \u00D7 8 - 20", a: 100 },
+    { q: "4\u00B3 - 14", a: 50 }, { q: "200 \u00F7 8", a: 25 }, { q: "\u221A169", a: 13 },
+    { q: "11\u00B2", a: 121 }, { q: "3 \u00D7 3 \u00D7 3 \u00D7 3", a: 81 }, { q: "17 \u00D7 6", a: 102 },
+    { q: "2\u00B3 \u00D7 2\u00B3", a: 64 },
+  ]},
+];
+
+function getMathTier() {
+  const solved = game.mathSolved || 0;
+  if (solved <= 2) return 0;
+  if (solved <= 5) return 1;
+  if (solved <= 9) return 2;
+  if (solved <= 13) return 3;
+  if (solved <= 19) return 4;
+  if (solved <= 29) return 5;
+  if (solved <= 39) return 6;
+  return 7;
+}
+
+let currentMathQ = null;
+let mathCallback = null;
+
+function renderMathGate(promptText, callback) {
+  // Math Genius upgrade: chance to auto-pass
+  const skipChance = getUpgradeLevel("mathSkip") * 0.1;
+  if (skipChance > 0 && Math.random() < skipChance) {
+    setTimeout(() => { if (callback) callback(); }, 100);
+    return `<div class="math-gate"><div style="color:#6B8E23; font-size:1.1em; text-align:center;">🧠 Math Genius activated! Auto-pass!</div></div>`;
+  }
+  const tier = getMathTier();
+  const t = MATH_TIERS[tier];
+  currentMathQ = t.questions[Math.floor(Math.random() * t.questions.length)];
+  mathCallback = callback;
+  const tierNames = ["Rookie", "Street Smart", "Sharp", "Ace", "King of Numbers", "Sigma Brain", "Math God", "GOAT"];
+  return `
+    <div class="math-gate">
+      <div style="color:#8B6914; font-size:1em; margin-bottom:5px;">${promptText}</div>
+      <div style="color:#6B5A48; font-size:0.85em; margin-bottom:5px;">Difficulty: <strong style="color:#8B6914;">${tierNames[tier]}</strong> — ${t.label}</div>
+      <div style="color:#1A1A1A; margin-bottom:10px;">Solve this to continue:</div>
+      <div class="question">${currentMathQ.q} = ?</div>
+      <input type="number" id="mathAnswer" placeholder="?" onkeydown="if(event.key==='Enter')checkMath()" />
+      <button class="btn" style="width:auto; margin:10px auto; padding:10px 30px; text-align:center;" onclick="checkMath()">Submit Answer</button>
+      <div class="hint">Hint: ${t.hint}</div>
+      <div id="mathError"></div>
+    </div>`;
+}
+
+function checkMath() {
+  const val = parseInt(document.getElementById("mathAnswer").value);
+  if (val === currentMathQ.a) { if (mathCallback) mathCallback(); }
+  else {
+    document.getElementById("mathError").innerHTML = '<span class="error">Not quite! Try again!</span>';
+    document.getElementById("mathAnswer").value = "";
+    document.getElementById("mathAnswer").focus();
+  }
+}
+
+// ========================
+// NYC AREAS
+// ========================
+const NYC_AREAS = {
+  "Manhattan - Lower East Side": { desc: "Crowded tenements near The World building. Jake's turf.", paperBonus: 1.1 },
+  "Manhattan - Midtown": { desc: "Theater district. Near Maggie's theater.", paperBonus: 1.2 },
+  "Manhattan - City Hall": { desc: "Politicians and businessmen. Headlines sell fast.", paperBonus: 1.15 },
+  "Brooklyn": { desc: "Spike's territory.. Tough streets.", paperBonus: 0.95 },
+  "The Bronx": { desc: "Quieter, but loyal newsboys.", paperBonus: 0.85 },
+};
+
+// ========================
+// NPC DIALOGUE
+// ========================
+function npc(name, title, text) {
+  return `<div class="npc-dialogue">
+    <span class="npc-name">${name}</span> <span class="npc-title-tag">(${title})</span>
+    <div class="npc-text">"${text}"</div>
+  </div>`;
+}
+
+// Full original songs
+const FULL_SONGS = {
+  "The Newsboys' Creed": [
+    "Open the gates and grab the day,",
+    "Don't be afraid, don't run away!",
+    "We hit the streets before the dawn,",
+    "No cap we grind until it's gone.",
+    "Papers stacked up, pockets low,",
+    "But we got heart and that's the glow.",
+    "They think we're nothing — bet, just wait,",
+    "We're built different, we don't break!",
+    "",
+    "Carry the banner! Carry the banner!",
+    "Every morning, rain or shine,",
+    "We carry the banner — this city's mine!",
+    "Sigma grindset, locked and loaded,",
+    "Try to stop us? You'll get folded.",
+    "Nothing can stop us, no one can break us,",
+    "We won't give our rights away — no cap fr fr!"
+  ],
+  "Battle Cry": [
+    "The city will know that we been here!",
+    "The city will know that we don't fear!",
+    "Every corner, every block,",
+    "Hear the newsboys when they talk!",
+    "",
+    "We ain't backing down, we ain't going quiet,",
+    "Prescott started it — now we riot!",
+    "Not with fists but with our voice,",
+    "Standing up was always the choice.",
+    "The city will know! The city will know!",
+    "We're locked in and we run this show!",
+    "No cap, no lies, just facts on facts,",
+    "The newsboys' strike — there's no going back!"
+  ],
+  "Street Call": [
+    "Extra! Extra! Read all about it!",
+    "Got the news and I'mma shout it!",
+    "Penny paper, front page fire,",
+    "Headlines bussin, taking us higher!",
+    "",
+    "Hit the streets, carry the banner,",
+    "Every day in the same old manner,",
+    "But today the headline's different though,",
+    "Today the whole city gonna know!",
+    "Extra! Extra! Can't ignore us,",
+    "Every borough singing the chorus!"
+  ],
+  "Kate's Motto": [
+    "Write what you see, tell it true,",
+    "The pen hits different when the story's new.",
+    "They said a girl can't make the news,",
+    "Watch me slay — I'll light the fuse.",
+    "",
+    "Every word I write is ammunition,",
+    "Every headline is a mission,",
+    "The truth don't care about your position,",
+    "Kate Palmer on a vision — no cap!",
+    "Write it down, print it out,",
+    "This is what journalism's about!"
+  ],
+  "City Life": [
+    "Top of the world in the city that never sleeps,",
+    "Running these streets while the whole town peeps!",
+    "From the Bowery to the Brooklyn Bridge,",
+    "Living large on a penny — that's the privilege!",
+    "",
+    "Kings of New York, that's the vibe,",
+    "Newsboy gang, ride or die!",
+    "Maggie's theater, bright lights glow,",
+    "This is our city and the whole world knows!",
+    "Bussin, slayin, main character energy,",
+    "This right here? It's giving legacy!"
+  ],
+  "Dreaming of the West": [
+    "Somewhere out there the sky goes on forever,",
+    "Clean air, open land, no chains, no tether.",
+    "Santa Fe, where the sun bakes the ground,",
+    "Where a kid like me can finally be found.",
+    "",
+    "No Prescott, no Delaneys, no grime,",
+    "Just me and the horizon, taking my time.",
+    "They say I'm dreaming — yeah, maybe I am,",
+    "But even dreams gotta have a plan.",
+    "Lowkey? I could stay here forever,",
+    "But the thought of that sky... it hits different. Fr."
+  ],
+  "The Final Stand": [
+    "Once and for all, we stand together!",
+    "Once and for all, now or never!",
+    "Every newsboy, every street,",
+    "Marching forward, won't accept defeat!",
+    "",
+    "They tried to break us — couldn't do it,",
+    "They tried to fake us — we saw through it!",
+    "Once and for all the truth gets told,",
+    "These kids got hearts made of gold!",
+    "Lock in, stand up, hold the line,",
+    "Once and for all — this victory's mine!",
+    "No cap, no backing down, no retreat,",
+    "Once and for all — we OWN these streets!"
+  ],
+  "Victory": [
+    "We own these streets! Every corner, every block,",
+    "This is OUR city and we run the clock!",
+    "From the lodging house to City Hall,",
+    "We stood up tall and we won it all!",
+    "",
+    "Kings of New York! That's not a dream,",
+    "That's what happens when you build a team!",
+    "Prescott's shaking, the headline reads:",
+    "NEWSBOYS WIN — and that's all you need!",
+    "W after W after W — no cap,",
+    "We changed the game and there's no going back!",
+    "Sigma squad assembled, mission complete,",
+    "The newsboys ate and left no seat!"
+  ],
+  "Letter from the Refuge": [
+    "Dear Jake,",
+    "They locked me up in here and I'm lowkey scared.",
+    "The walls are cold and nobody cared.",
+    "But I keep thinking about the strike,",
+    "About the newsboys standing up to fight.",
+    "",
+    "Don't give up because of me,",
+    "I know you'll set the whole city free.",
+    "This Refuge is mid, the food is trash,",
+    "But my spirit? Still bussin. Bet on that.",
+    "Tell the boys I said hold the line,",
+    "Cricket's down but Cricket's fine.",
+    "— Cricket"
+  ],
+  "New Horizons": [
+    "Can't spend my whole life dreaming,",
+    "Time to make it real!",
+    "The train is here, the whistle's screaming,",
+    "This is how freedom feels!",
+    "",
+    "New York behind me, the West ahead,",
+    "Every mile a chapter I haven't read.",
+    "From selling papers in the rain,",
+    "To riding first class on this train!",
+    "No cap — I made it out,",
+    "This is what the grind was all about!",
+    "New horizons, new beginning,",
+    "Started from the bottom — now we're winning!"
+  ],
+};
+
+function song(lyric, title) {
+  const full = FULL_SONGS[title];
+  if (full) {
+    const lines = full.map(l => l === "" ? "<br>" : l).join("<br>");
+    return `<div class="song-quote" style="text-align:left; line-height:1.8; padding:15px 20px;">
+      <div style="font-family:'Playfair Display',serif; color:#8B6914; font-size:1.05em; text-align:center; margin-bottom:8px;">🎵 ${title} 🎵</div>
+      <div style="font-style:italic;">${lines}</div>
+    </div>`;
+  }
+  return `<div class="song-quote">"${lyric}"<span class="song-label">— ${title}</span></div>`;
+}
+
+// ========================
+// EVENTS
+// ========================
+const SELL_EVENTS = [
+  { text: "You cook up a headline like Jake taught you — papers fly! No cap, that was bussin.", good: true, coins: 3, rep: 2 },
+  { text: "Danny helps you find the best corner. Bro is lowkey the sigma of street strategy.", good: true, coins: 2, rep: 1 },
+  { text: "Lucky's racetrack tip hits fr fr. Horse headlines sell like crazy — W tip!", good: true, coins: 4, rep: 2 },
+  { text: "A rich guy buys five papers without waiting for change. Main character energy tbh.", good: true, coins: 5, rep: 1 },
+  { text: "The Delaney brothers shove you off your corner. Massive L. Those guys are so NPC.", good: false, coins: -1, rep: 0 },
+  { text: "Weasel tried to short-change you but you caught his sus behavior!", good: null, coins: 0, rep: 2 },
+  { text: "Rain pours down. Nobody's buying. This day is mid af.", good: false, coins: -1, rep: 0 },
+  { text: "Kate buys a paper and asks questions for her story! She ate that reporter thing up.", good: true, coins: 2, rep: 3 },
+  { text: "Selling outside Maggie's theater at showtime. The crowd is giving generous vibes!", good: true, coins: 4, rep: 2 },
+  { text: "A cop says scram. You lose your spot. Bro really took the fanum tax on your corner.", good: false, coins: -1, rep: 0 },
+  { text: "You help Cricket sell his stack. He splits tips with you. Real ones fr.", good: true, coins: 2, rep: 3 },
+  { text: "Jake gives you a nod of approval! Bro just acknowledged your rizz. W moment!", good: true, coins: 3, rep: 4 },
+  { text: "Slow day. Nobody's buying. Not a single soul. Lowkey embarrassing.", good: false, coins: 0, rep: 0 },
+  { text: "You improvise a headline and absolutely slay — best seller of the day! You understood the assignment.", good: true, coins: 5, rep: 2 },
+  { text: "Leo tags along and his cute face helps sell papers! Little bro has unmatched rizz no cap.", good: true, coins: 3, rep: 1 },
+  { text: "A school teacher buys papers for the whole class! Education system coming through with the W.", good: true, coins: 4, rep: 2 },
+  { text: "You find a shortcut through the alleys — twice the customers! Sigma route unlocked.", good: true, coins: 3, rep: 1 },
+  { text: "A dog steals your papers and runs off! You chase it 4 blocks. Cardio day fr.", good: false, coins: -2, rep: 0 },
+  { text: "Two customers get in a fight over the last paper! Your headlines are THAT good.", good: true, coins: 5, rep: 3 },
+  { text: "You team up with another newsboy and work both sides of the street. Collab energy!", good: true, coins: 3, rep: 2 },
+  { text: "It starts snowing. Nobody wants to stop walking. Winter arc is NOT it.", good: false, coins: 0, rep: 0 },
+  { text: "A celebrity walks by and you get them to hold up your paper! Free advertising no cap.", good: true, coins: 6, rep: 4 },
+];
+
+const STRIKE_EVENTS = [
+  { text: "Jake gives a speech on the statue and absolutely eats. The crowd is UNHINGED!", sol: 10, rep: 5, d: npc("Jake Carson","Leader of the Newsboys","The city will know! We been here! Newsboys stop the presses — we're on STRIKE! No cap!") },
+  { text: "Danny writes up the official demands. Bro is the sigma brain of this whole operation fr.", sol: 8, rep: 3, d: npc("Danny Jacobson","The Smart One","My pops taught me not to lie. And the truth is, Prescott's been scamming every kid in this city. That's sus.") },
+  { text: "The Delaneys show up with goons. You hold the line! Main character energy activated!", sol: 6, rep: 8, d: npc("Otto Delaney","Prescott's Enforcer","You runts are gonna regret this. Bet.") },
+  { text: "Cricket holds the line as the bulls close in! Absolute king behavior.", sol: 8, rep: 6, d: npc("Cricket","Jake's Best Friend","Just you wait! I'm gonna get to Santa Fe and sit in the sun and let it bake this lousy leg! That's the vibe fr.") },
+  { text: "Kate writes about the strike and it goes viral! Every paper in the city is talking!", sol: 12, rep: 10, d: npc("Kate Palmer","Reporter","Write what you know, they say — I didn't know WHAT to write until I walked into this strike. Now I'm cooking.") },
+  { text: "Lucky rallies newsboys near the racetrack! Bro is yapping but it's actually working!", sol: 9, rep: 4, d: npc("Lucky Hanlon","The Gambler","I ain't got no brains, but I'm still smarter than the Delaney brothers! ...okay that's a low bar fr fr.") },
+  { text: "You stop scabs from selling. Not a single World sold today! Massive W!", sol: 10, rep: 5, d: "" },
+  { text: "Prescott raises the price MORE. It backfires — more join! Bro played himself lmao.", sol: 14, rep: 6, d: npc("J.P. Prescott","Publisher of The World","I own the largest newspaper in the world. You think a handful of street rats can change that? You're cooked.") },
+  { text: "Maggie opens her theater for the newsboys to plan! Safe space unlocked.", sol: 7, rep: 3, d: npc("Maggie Larson","The Bowery Beauty","My theater's always been a safe place for you boys. And girl newsboys too! Come in, sit down, no cap.") },
+  { text: "Newsboys from Queens and Staten Island join! The movement is giving unstoppable.", sol: 15, rep: 8, d: "" },
+  { text: "You organize a secret meeting in the sewers. Literally going underground! Stealth mode activated.", sol: 11, rep: 5, d: "" },
+  { text: "Danny prints flyers all night. The whole city wakes up to them. Bro didn't sleep and it shows but also W.", sol: 13, rep: 7, d: npc("Danny Jacobson","The Smart One","I may have used ALL the ink at Kate's paper. My bad. But look at these flyers — they're giving revolution!") },
+  { text: "A factory owner secretly funds the strike! Even the rich know this is wrong fr.", sol: 12, rep: 6, d: "" },
+  { text: "The newsboys march across Brooklyn Bridge singing! Spike leads the chant. Actually iconic.", sol: 14, rep: 9, d: npc("Spike Connors","King of Brooklyn","Brooklyn don't just cross the bridge for anyone. But for this? We're LOCKED IN.") },
+];
+
+const RALLY_EVENTS = [
+  { text: "Newsboys from ALL FIVE BOROUGHS pour in! It's giving revolution!", impact: 15 },
+  { text: "Spike Connors shows up with ALL of Brooklyn! Absolute sigma entrance.", impact: 20, d: npc("Spike Connors","King of Brooklyn","Never fear! Brooklyn is here! And we didn't come to play. No cap.") },
+  { text: "Kate's story is in every rival paper! She literally went viral in 1899!", impact: 18, d: npc("Kate Palmer","Reporter","We wrote the truth! And the truth hits different when everyone reads it!") },
+  { text: "Jake rallies every newsboy in New York! Main character energy on a thousand.", impact: 22, d: npc("Jake Carson","Leader of the Newsboys","Now is the time to take a stand! Stare down the odds and hold your ground! We're not cooked — THEY'RE cooked!") },
+  { text: "Governor Harrison arrives at the rally! Even the government had to lock in.", impact: 25, d: npc("Governor Harrison","Governor of New York","I've been called many things — but a friend of the working boy? That's the biggest W I could ever receive.") },
+  { text: "The streets are completely shut down! The whole city is locked in fr fr!", impact: 18 },
+  { text: "Cricket is freed from the Refuge! Our boy is BACK let's gooo!", impact: 20, d: npc("Cricket","Jake's Best Friend","Did ya miss me?! That Refuge was NOT it. Zero stars, would not recommend. But I'm back and I'm bussin!") },
+  { text: "Factory kids and shoe-shine boys all join in! The squad keeps growing!", impact: 15, d: npc("Leo","Danny's Little Brother","We're just little kids! You wouldn't say no to a little kid right? ...right? That's what I thought. Rizz.") },
+  { text: "Newsboys from New Jersey cross the river to join! It's giving interstate solidarity!", impact: 16 },
+  { text: "A famous singer performs at the rally! The crowd goes WILD!", impact: 19, d: npc("Maggie Larson","The Bowery Beauty","I've been saving this song for a moment like this. This one's for ALL the newsboys!") },
+  { text: "Danny reads the petition out loud at City Hall! Even the politicians are crying!", impact: 21, d: npc("Danny Jacobson","The Smart One","We the newsboys of New York City demand fair treatment! This is our city too! No cap!") },
+  { text: "Rain starts pouring but NOBODY leaves! The newsboys stand in the rain chanting! Absolute cinema.", impact: 17 },
+];
+
+// ========================
+// GAME STATE
+// ========================
+let game = {
+  screen: "title", name: "", gender: "", age: 0, area: "",
+  hobby: "", hasFolks: false, worksForMaggie: false, hasAutism: false,
+  coins: 2, papersOwned: 0, papersSold: 0, totalPapersSold: 0,
+  reputation: 0, energy: 100, day: 1,
+  strikeStarted: false, strikeSolidarity: 0, strikeActions: 0,
+  rallyHeld: false, rallyImpact: 0,
+  metKate: false, metSpike: false,
+  cricketArrested: false, jakeAlmostQuit: false,
+  mathSolved: 0, miniGamesWon: 0,
+  cycle: 1, totalCycles: 0, lifetimeCoins: 0, lifetimePapers: 0,
+  lastRallyDay: 0, rallyJustWon: false,
+  inventory: [], shopBought: [],
+  sick: null, sickDaysLeft: 0,
+  mood: "happy", moodTimer: 0,
+  birthday: 0,
+  hunger: 100, thirst: 100,
+  helpsLeft: 1,
+  avatar: { head: "🧢", face: "😊", outfit: "👔", accessory: "" },
+  avatarOwned: ["🧢","😊","👔"],
+  upgrades: {},
+  chatMessages: [],
+};
+
+// ========================
+// INFINITE LEVELS — CYCLE SYSTEM
+// ========================
+const CYCLE_VILLAINS = [
+  { name: "J.P. Prescott", title: "Publisher of The World" },
+  { name: "William Hurst", title: "Publisher of The Journal" },
+  { name: "Cornelius Blackwell", title: "Publishing Tycoon" },
+  { name: "Edmund Thorne", title: "Railroad Baron turned Publisher" },
+  { name: "Victoria Cross", title: "Media Mogul" },
+  { name: "Senator Aldrich", title: "Corrupt Politician" },
+  { name: "The Syndicate", title: "Publisher Cartel" },
+  { name: "Mayor Van Wyck", title: "Corrupt Mayor of NYC" },
+  { name: "Randolph Kane", title: "Wall Street Financier" },
+  { name: "The Delaney Gang", title: "Street Thugs Gone Corporate" },
+  { name: "Margaret Steel", title: "Factory Owner" },
+  { name: "Judge Harlan", title: "Bought-and-Paid-For Judge" },
+  { name: "Charles Finch", title: "Paper Mill Owner" },
+  { name: "The Pinkertons", title: "Private Police Force" },
+  { name: "Commissioner York", title: "Police Commissioner" },
+  { name: "Augustus Bell", title: "Telegraph Tycoon" },
+  { name: "The Five Boroughs Alliance", title: "United Publishers" },
+  { name: "Reginald Crane", title: "Ink Supplier Monopolist" },
+  { name: "Dr. Whitmore", title: "Refuge Warden" },
+  { name: "The Board of Trade", title: "Business Coalition" },
+  { name: "Archibald Sloan", title: "Real Estate Baron" },
+  { name: "Captain Morris", title: "Corrupt Precinct Captain" },
+  { name: "The Tammany Machine", title: "Political Bosses" },
+  { name: "Elias Vandermeer", title: "Shipping Magnate" },
+  { name: "Prescott Jr.", title: "Son of J.P. Prescott" },
+  { name: "The Publishers Guild", title: "Industry Alliance" },
+  { name: "Silas Drummond", title: "Coal Baron" },
+  { name: "The Edison Trust", title: "Electric Monopoly" },
+  { name: "Bartholomew Riggs", title: "Textile Factory King" },
+  { name: "The Newsboy Regulation Board", title: "Government Agency" },
+];
+
+const CYCLE_CRISES = [
+  "jacked up the price of papers to 60¢ per hundred",
+  "cut newsboy wages AND added a 'return fee' for unsold papers",
+  "hired scab kids from out of town to replace you",
+  "banned newsboys from selling near train stations",
+  "teamed up with the cops to arrest newsboys on sight",
+  "bought out every rival paper — now there's only ONE publisher",
+  "tried to replace newsboys with coin-operated boxes",
+  "declared newsboys 'vagrants' and started rounding them up",
+  "tripled the paper price overnight with zero warning",
+  "hired the Delaneys to run a protection racket on newsboy corners",
+  "shut down the lodging house for 'health violations'",
+  "bribed the judge to make striking illegal",
+  "cut off the paper supply to anyone who complained",
+  "sent Pinkertons to intimidate newsboy families",
+  "passed a curfew law — no kids on streets after 6pm",
+  "started a rival kid workforce and gave them better corners",
+  "raised the deposit on unsold papers to steal your money",
+  "put locks on all the distribution windows",
+  "spread lies in the paper saying newsboys are thieves",
+  "taxed newsboys 10% of all earnings as a 'licensing fee'",
+  "closed Maggie's theater saying it's a 'newsboy hideout'",
+  "banned newsboys from Brooklyn Bridge",
+  "started printing evening-only editions to kill morning sales",
+  "confiscated all newsboy savings from the lodging house",
+  "made a deal with ALL publishers to blacklist striking kids",
+  "hired adult workers to replace every newsboy in Manhattan",
+  "lobbied to raise the working age to 16 — cutting out half the crew",
+  "bought the lodging house and doubled the rent",
+  "started a smear campaign calling Jake Carson a criminal",
+  "tried to split Brooklyn and Manhattan newsboys against each other",
+];
+
+function getCycleVillain() { return CYCLE_VILLAINS[(game.cycle - 1) % CYCLE_VILLAINS.length]; }
+function getCycleCrisis() { return CYCLE_CRISES[(game.cycle - 1) % CYCLE_CRISES.length]; }
+function getCycleDifficulty() { return 1 + (game.cycle - 1) * 0.2; }
+function getPaperPrice() { return Math.max(1, Math.floor(1 + (game.cycle - 1) * 0.4)); }
+function getSolidarityNeeded() { return Math.min(90, 50 + (game.cycle - 1) * 3); }
+// Days between rallies — starts at 3, grows slowly so strikes feel random
+function getStrikeDayReq() { return 3 + Math.floor(Math.random() * Math.min(game.cycle + 2, 8)); }
+
+
+function render() {
+  npcCounter = 0;
+  const el = document.getElementById("game");
+  el.innerHTML = "";
+  el.className = "fade-in";
+  switch(game.screen) {
+    case "title": renderTitle(el); break;
+    case "create": renderCreate(el); break;
+    case "intro_gate": renderIntroGate(el); break;
+    case "intro": renderIntro(el); break;
+    case "hub": renderHub(el); break;
+    case "buy": renderBuy(el); break;
+    case "sell_gate": renderSellGate(el); break;
+    case "sell": renderSell(el); break;
+    case "hangout_gate": renderHangoutGate(el); break;
+    case "hangout": renderHangout(el); break;
+    case "strike_gate": renderStrikeGate(el); break;
+    case "strike_start": renderStrikeStart(el); break;
+    case "strike": renderStrike(el); break;
+    case "rally_gate": renderRallyGate(el); break;
+    case "rally": renderRally(el); break;
+    case "sleep": renderSleep(el); break;
+    case "minigame_headline": renderHeadlineGame(el); break;
+    case "minigame_pitch": renderPitchGame(el); break;
+    case "shop": renderShop(el); break;
+    case "askhelp": renderAskHelp(el); break;
+    case "avatar": renderAvatarShop(el); break;
+    case "upgrades": renderUpgrades(el); break;
+    case "leaderboard": renderLeaderboard(el); break;
+    case "chat": renderChat(el); break;
+    case "admin": renderAdmin(el); break;
+  }
+}
+
+// ========== TITLE ==========
+function renderTitle(el) {
+  el.innerHTML = `
+    <div style="padding-top: 30px;">
+      <h1>EXTRA! EXTRA!</h1>
+      <div class="subtitle">A Newsboy Adventure</div>
+      <h2>New York City, 1899</h2>
+      <div class="newspaper-border">
+        <p style="text-align:center; line-height: 1.8; font-size: 1.02em;">
+          Welcome to <strong style="color:#8B2500">1899 New York City</strong>.<br><br>
+          Join <strong style="color:#8B6914">Jake Carson</strong>, <strong style="color:#8B6914">Kate Palmer</strong>,
+          <strong style="color:#8B6914">Danny</strong>, <strong style="color:#8B6914">Cricket</strong>,
+          <strong style="color:#8B6914">Spike Connors</strong>, and newsboys from all across
+          <strong style="color:#8B6914">New York City</strong>!<br><br>
+          Create your character. Sell papers. Start the strike. Rally the city.<br>
+          <em style="color:#6B5A48;">Answer square root questions to keep going!</em><br><br>
+          <strong style="color:#8B2500;">Beat the game to win a trip to Santa Fe!</strong>
+        </p>
+      </div>
+      ${song("Now is the time to take a stand!", "The Newsboys' Creed")}
+      <div class="result-neutral result-box" style="text-align:center; font-size:0.9em;">
+        Hit play at the bottom for the soundtrack! It's bussin fr.
+      </div>
+      ${hasSaveData()?`<button class="btn" onclick="loadAndResume();" style="border-color:#6B8E23;">
+        <span class="btn-icon">📂</span> Continue as ${getSaveName()} (Day ${getSaveDay()})
+      </button>`:""}
+      <button class="btn" onclick="if(hasSaveData()){if(confirm('Start a new game? Your current save will be deleted!')){deleteSave();resetGame();game.screen='create';render();}}else{game.screen='create';render();}">
+        <span class="btn-icon">🗽</span> ${hasSaveData()?"New Game":"Start Your Story"}
+      </button>
+    </div>`;
+}
+
+// ========== CREATE ==========
+let selectedGender = "";
+function selectGender(g) {
+  selectedGender = g;
+  document.getElementById("gboy").className = "gender-btn" + (g === "boy" ? " selected" : "");
+  document.getElementById("ggirl").className = "gender-btn" + (g === "girl" ? " selected" : "");
+}
+
+function renderCreate(el) {
+  let ageOptions = '<option value="">Pick your age...</option>';
+  for (let i = 6; i <= 18; i++) {
+    let label = i + " years old";
+    if (i <= 8) label += " — tiny but brave";
+    else if (i <= 10) label += " — small but scrappy (like Leo)";
+    else if (i <= 13) label += " — quick on your feet";
+    else if (i <= 15) label += " — right in the thick of it";
+    else if (i <= 16) label += " — experienced (like Lucky)";
+    else label += " — a born leader (like Jake)";
+    ageOptions += `<option value="${i}">${label}</option>`;
+  }
+
+  el.innerHTML = `
+    <h3>Create Your Newsboy</h3>
+    <div class="newspaper-border">
+      <label>Your newsboy name:</label>
+      <input type="text" id="nameInput" placeholder="Your name..." maxlength="20" />
+
+      <label>Are you a...</label>
+      <div class="gender-select">
+        <button class="gender-btn" id="gboy" onclick="selectGender('boy')">Male Newsboy</button>
+        <button class="gender-btn" id="ggirl" onclick="selectGender('girl')">Female Newsboy</button>
+      </div>
+
+      <label>How old are you?</label>
+      <select id="ageSelect">${ageOptions}</select>
+
+      <label>Where's your turf?</label>
+      <select id="areaSelect">
+        <option value="">Choose your territory...</option>
+        ${Object.keys(NYC_AREAS).map(a => `<option value="${a}">${a}</option>`).join("")}
+      </select>
+      <div id="areaDesc" style="color:#6B5A48; font-size:0.9em; margin-top:-10px; margin-bottom:10px;"></div>
+
+      <label>What's your hobby?</label>
+      <select id="hobbySelect">
+        <option value="">Pick a hobby...</option>
+        <option value="Drawing">Drawing (like Jake!)</option>
+        <option value="Singing">Singing</option>
+        <option value="Dancing">Dancing</option>
+        <option value="Reading">Reading (like Danny)</option>
+        <option value="Card games">Card games (like Lucky)</option>
+        <option value="Boxing">Boxing</option>
+        <option value="Playing marbles">Playing marbles</option>
+        <option value="Storytelling">Storytelling</option>
+        <option value="Exploring the city">Exploring the city</option>
+        <option value="Writing">Writing (like Kate)</option>
+      </select>
+
+      <label>Do you have folks (parents)?</label>
+      <div class="gender-select">
+        <button class="gender-btn" id="folksYes" onclick="selectFolks(true)">Yes — I got folks</button>
+        <button class="gender-btn" id="folksNo" onclick="selectFolks(false)">No — I'm on my own</button>
+      </div>
+
+      <label>Do you work for Maggie Larson at the theater?</label>
+      <div class="gender-select">
+        <button class="gender-btn" id="maggieYes" onclick="selectMaggie(true)">Yes — I help at Maggie's</button>
+        <button class="gender-btn" id="maggieNo" onclick="selectMaggie(false)">No — just a newsboy</button>
+      </div>
+
+      <label>Do you have autism?</label>
+      <div class="gender-select">
+        <button class="gender-btn" id="autismYes" onclick="selectAutism(true)">Yes</button>
+        <button class="gender-btn" id="autismNo" onclick="selectAutism(false)">No</button>
+      </div>
+
+      <button class="btn" onclick="startGame()"><span class="btn-icon">📰</span> Carry the Banner!</button>
+      <div id="createError" style="color:#E88; margin-top:10px;"></div>
+    </div>`;
+  document.getElementById("areaSelect").addEventListener("change", function() {
+    const d = NYC_AREAS[this.value];
+    document.getElementById("areaDesc").textContent = d ? d.desc : "";
+  });
+}
+
+let selectedFolks = null;
+let selectedMaggie = null;
+let selectedAutism = null;
+
+function selectFolks(val) {
+  selectedFolks = val;
+  document.getElementById("folksYes").className = "gender-btn" + (val === true ? " selected" : "");
+  document.getElementById("folksNo").className = "gender-btn" + (val === false ? " selected" : "");
+}
+
+function selectMaggie(val) {
+  selectedMaggie = val;
+  document.getElementById("maggieYes").className = "gender-btn" + (val === true ? " selected" : "");
+  document.getElementById("maggieNo").className = "gender-btn" + (val === false ? " selected" : "");
+}
+
+function selectAutism(val) {
+  selectedAutism = val;
+  document.getElementById("autismYes").className = "gender-btn" + (val === true ? " selected" : "");
+  document.getElementById("autismNo").className = "gender-btn" + (val === false ? " selected" : "");
+}
+
+function startGame() {
+  const name = document.getElementById("nameInput").value.trim();
+  const age = document.getElementById("ageSelect").value;
+  const area = document.getElementById("areaSelect").value;
+  const hobby = document.getElementById("hobbySelect").value;
+  if (!name || !selectedGender || !age || !area || !hobby || selectedFolks === null || selectedMaggie === null || selectedAutism === null) {
+    document.getElementById("createError").textContent = "Fill everything in, kid!";
+    return;
+  }
+  game.name = name; game.gender = selectedGender; game.age = parseInt(age); game.area = area;
+  game.hobby = hobby; game.hasFolks = selectedFolks; game.worksForMaggie = selectedMaggie; game.hasAutism = selectedAutism;
+  game.coins = game.age >= 16 ? 4 : 2;
+  if (game.hasFolks) game.coins += 1; // folks give you a little start
+  if (game.worksForMaggie) game.reputation = 5; // Maggie connection
+  else game.reputation = game.age >= 16 ? 10 : 0;
+  if (game.hasAutism) game.reputation += 3; // you notice things others miss — people respect that
+  setupBirthday();
+  game.screen = "intro_gate";
+  render();
+}
+
+// ========== MATH GATE: INTRO ==========
+function renderIntroGate(el) {
+  el.innerHTML = `
+    <h3>Before You Hit the Streets...</h3>
+    <div class="narrative">Every newsboy's gotta be sharp with numbers! No cap, math is a vibe check.<br>Answer this to prove you're not mid.</div>
+    ${renderMathGate("Prove you're ready!", () => { game.mathSolved++; game.screen = "intro"; render(); })}`;
+}
+
+// ========== INTRO ==========
+function renderIntro(el) {
+  const p = game.gender === "boy" ? "newsboy" : "newsgirl";
+  el.innerHTML = `
+    <div class="chapter-title">Act One</div>
+    <div class="location-tag">The Newsboys' Lodging House — Dawn</div>
+    ${movieScene("\"Carrying the Banner\"", "The newsboys wake up in the lodging house, stretching and roughhousing. They climb down fire escapes, splash water on their faces, and head out into the bustling streets of 1899 New York City.", "🌅🏙️")}
+    ${song("Open the gates and grab the day! Don't be afraid, don't delay — nothing can stop us, no one can break us, we won't give our rights away!", "The Newsboys' Creed")}
+    <div class="narrative">
+      The morning bell rings. You roll out of your bunk and grab your cap. Another day as a ${p} in New York.<br><br>
+      At the <strong>distribution window</strong>, you see the sign —
+      <div style="text-align:center; font-size:1.3em; color:#8B2500; border:2px solid #C85A30; padding:10px; margin:10px 0;">PRICE INCREASE: Papers now 60¢ per hundred</div>
+      A tall kid with a paint-stained shirt pushes to the front...
+    </div>
+    ${npc("Jake Carson", "Leader of the Manhattan Newsboys", "Sixty cents?! Nah fam they really jacked up the price?! We're barely surviving out here, this is NOT it!")}
+    ${npc("Danny Jacobson", "The Smart One", "Guys, it's a rigged game fr. He raises the price, we can't sell 'em back. We lose money every single day. That's lowkey criminal.")}
+    <div class="narrative">Jake looks around — and spots you.</div>
+    ${npc("Jake Carson", "Leader of the Manhattan Newsboys", "Yo — " + game.name + ", right? You sell around " + game.area + "? You're with us now. Bet.")}
+    <div class="result-box result-good">You've joined Jake Carson's crew! W move fr fr.</div>
+    <div class="result-box result-neutral" style="font-size:0.95em;">
+      <strong style="color:#8B6914;">Your backstory:</strong><br>
+      ${game.name}, age ${game.age} — ${game.gender === "boy" ? "Male" : "Female"} Newsboy from ${game.area}<br>
+      Hobby: <strong>${game.hobby}</strong><br>
+      ${game.hasFolks ? "You got folks at home who worry about you." : "No folks — the newsboys are your family."}<br>
+      ${game.worksForMaggie ? "You also work for Maggie Larson at her theater!" : "You're all newsboy, through and through."}
+      ${game.hasAutism ? "<br>You see the world a little different — you notice patterns and details nobody else catches. It makes you sharp with numbers and great at spotting the best headlines." : ""}
+    </div>
+    ${game.hasAutism ? npc("Danny Jacobson", "The Smart One", game.name + ", you notice stuff the rest of us miss. Your brain is literally built different and that's gonna be a W out there.") : ""}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">✊</span> "I'm in, Jake! Let's cook!"</button>`;
+}
+
+// ========== STATS ==========
+function renderStats() {
+  const s = getSickInfo();
+  const hungerColor = game.hunger > 50 ? "#6B8E23" : game.hunger > 20 ? "#D4A520" : "#8B2500";
+  const thirstColor = game.thirst > 50 ? "#4682B4" : game.thirst > 20 ? "#D4A520" : "#8B2500";
+  return `
+    <div class="stats-bar">
+      <div class="stat"><div class="stat-label">Coins</div><div class="stat-value">${game.coins}¢</div></div>
+      <div class="stat"><div class="stat-label">Papers</div><div class="stat-value">${game.papersOwned}</div></div>
+      <div class="stat"><div class="stat-label">Rep</div><div class="stat-value">${game.reputation}</div></div>
+      <div class="stat"><div class="stat-label">Energy</div><div class="energy-bar"><div class="energy-fill" style="width:${Math.max(0,game.energy)}%"></div></div></div>
+    </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.8em;padding:2px 5px;color:#6B5A48;">
+      <span>🍞 <span style="color:${hungerColor};">${game.hunger}%</span></span>
+      <span>💧 <span style="color:${thirstColor};">${game.thirst}%</span></span>
+      <span>${moodHTML()}</span>
+      ${s?`<span>${s.emoji} ${s.name}</span>`:'<span style="color:#6B8E23;">💚 Healthy</span>'}
+    </div>
+    <div class="day-header">${getAvatarDisplay(game.avatar).replace('2em','1em')} Day ${game.day} — ${game.area}${game.cycle>1?` <span style="color:#8B6914;">(Strike ${game.cycle})</span>`:""}</div>`;
+}
+
+// ========== HUB ==========
+function renderHub(el) {
+  const solNeeded = getSolidarityNeeded();
+  // Strike can start if enough days since last rally and not currently striking/rallying
+  const daysSinceRally = game.day - (game.lastRallyDay || 0);
+  const strikeReady = !game.strikeStarted && !game.rallyHeld && ((game.cycle === 1 && game.day >= getStrikeDayReq()) || (game.cycle > 1 && daysSinceRally >= getStrikeDayReq()));
+  const canStrike = (strikeReady || game.strikeStarted) && !game.rallyHeld;
+  const canRally = game.strikeStarted && game.strikeSolidarity >= solNeeded && !game.rallyHeld;
+
+  let g;
+  const v = getCycleVillain();
+  if (game.day === 1) g = `Welcome to the streets, ${game.name}! The price hike has everyone pressed fr. Sell papers to eat — but something's brewing and it's not tea...`;
+  else if (game.strikeStarted && !game.rallyHeld) g = game.strikeSolidarity >= solNeeded ? `The strike is BUSSIN! Time for the rally, ${game.name}! Let's lock in!` : `The strike continues! Build that solidarity! We're cooking!`;
+  else if (game.rallyJustWon) g = `The rally changed everything. ${v.name} is literally shaking rn. He's cooked. But the streets don't stop — keep selling!`;
+  else if (strikeReady) g = `Yo ${game.name}, word on the street is ${v.name} is pulling some new nonsense. The newsboys are getting heated fr...`;
+  else { const gs = [`Another morning, ${game.name}. What's the play?`, `Carry the banner, ${game.name}! No cap!`, `Jake's planning something lowkey big. What are you doing?`, `Cricket saved you a seat at Sal's! Real one fr.`, `Day ${game.day}. The grind never stops. You're locked in.`, `The streets are alive today. Time to get that bread fr.`]; g = gs[game.day % gs.length]; }
+
+  let si = "";
+  if (game.strikeStarted && !game.rallyHeld) {
+    si = `<div style="margin:10px 0;"><div style="display:flex;justify-content:space-between;"><span style="color:#8B6914;">Strike Solidarity</span><span style="color:#8B6914;font-weight:bold;">${game.strikeSolidarity}%</span></div>
+    <div class="strike-meter"><div class="strike-fill" style="width:${Math.min(100,game.strikeSolidarity)}%">${game.strikeSolidarity>=solNeeded?"RALLY READY!":"LOCKED IN!"}</div></div></div>`;
+  }
+
+  const price = getPaperPrice();
+  const sickInfo = getSickInfo();
+  const blocked = sickInfo && sickInfo.blockActions;
+  el.innerHTML = `${renderStats()}${sickStatusHTML()}${needsWarningHTML()}${si}<div class="narrative">${g}</div>
+      ${blocked?`<div class="result-box result-bad" style="text-align:center;">🥵 You're too sick to work today! Rest up or buy medicine from the shop.</div>`:""}
+      ${game.rallyJustWon?`<div class="result-box result-good" style="text-align:center;">Level ${game.cycle} complete! ${"⭐".repeat(Math.min(game.cycle,7))} Keep going — the streets never sleep!</div>`:""}
+      <button class="btn" onclick="game.screen='buy'; render();" ${game.energy<10||blocked?"disabled":""}><span class="btn-icon">📰</span> Buy Papes from Weasel (${price}¢ each)</button>
+      <button class="btn" onclick="game.screen='sell_gate'; render();" ${game.papersOwned===0||game.energy<15||blocked?"disabled":""}><span class="btn-icon">🗞️</span> Sell Papers — "Carry the Banner!"</button>
+      <button class="btn" onclick="game.screen='hangout_gate'; render();" ${game.energy<10||blocked?"disabled":""}><span class="btn-icon">🎭</span> Hang Out (Sal's Deli / Maggie's / Rooftop)</button>
+      <button class="btn" onclick="game.screen='minigame_headline'; render();" ${game.energy<10||blocked?"disabled":""}><span class="btn-icon">📝</span> Mini Game: Headline Scramble</button>
+      <button class="btn" onclick="game.screen='minigame_pitch'; render();" ${game.energy<10||blocked?"disabled":""}><span class="btn-icon">📣</span> Mini Game: Sell That Paper!</button>
+      <button class="btn" onclick="game.screen='shop'; render();"><span class="btn-icon">🛒</span> Shop</button>
+      <button class="btn" onclick="game.screen='upgrades'; render();"><span class="btn-icon">⬆️</span> Upgrades</button>
+      <button class="btn" onclick="game.screen='avatar'; render();"><span class="btn-icon">👤</span> Avatar Shop</button>
+      <button class="btn" onclick="game.screen='askhelp'; render();"><span class="btn-icon">🤝</span> Ask for Help (${game.helpsLeft} left)</button>
+      <button class="btn" onclick="game.screen='leaderboard'; render();"><span class="btn-icon">🏆</span> Leaderboard</button>
+      <button class="btn" onclick="game.screen='chat'; render();"><span class="btn-icon">💬</span> Newsboy Chat</button>
+      <div style="text-align:right;margin-top:4px;"><button style="background:none;border:none;color:#B8A890;font-size:0.8em;cursor:pointer;padding:4px 8px;" onclick="game.screen='admin'; render();">⚙️</button></div>
+      ${canStrike&&!game.strikeStarted?`<button class="btn" onclick="game.screen='strike_gate'; render();" ${game.energy<20||blocked?"disabled":""}><span class="btn-icon">✊</span> Start the Strike — Seize the Day!</button>`:""}
+      ${game.strikeStarted&&!game.rallyHeld?`<button class="btn" onclick="game.screen='strike_gate'; render();" ${game.energy<20||blocked?"disabled":""}><span class="btn-icon">✊</span> Strike Action</button>`:""}
+      ${!game.strikeStarted&&!strikeReady&&!game.rallyHeld?`<div class="result-neutral" style="font-size:0.9em;text-align:center;">Peace on the streets... for now.</div>`:""}
+      ${canRally?`<button class="btn" onclick="game.screen='rally_gate'; render();" ${game.energy<30||blocked?"disabled":""}><span class="btn-icon">🏛️</span> City-Wide Rally — "Once and for All!"</button>`:(game.strikeStarted&&!game.rallyHeld?`<div class="result-neutral" style="font-size:0.9em;text-align:center;">Rally unlocks at ${solNeeded}% solidarity!</div>`:"")}
+      <button class="btn" onclick="game.screen='sleep'; render();"><span class="btn-icon">🌙</span> ${game.hasFolks?"Head Home for Dinner":"Head to the Lodging House"}</button>`;
+}
+
+// ========== BUY ==========
+function renderBuy(el) {
+  const price = getPaperPrice();
+  const maxBuy = Math.floor(game.coins / price);
+  el.innerHTML = `${renderStats()}<h3>The Distribution Window</h3>
+    ${npc("Weasel","Distribution Manager","Step up! Papers are ${price}¢ each. And no, you can't sell 'em back. Heh.")}
+    <div class="newspaper-border"><p style="margin-bottom:15px;">Papers: <strong style="color:#8B6914">${price}¢ each</strong>. You have: <strong style="color:#8B6914">${game.coins}¢</strong></p>
+    <div style="display:flex;gap:10px;align-items:center;"><input type="number" id="buyAmt" min="0" max="${maxBuy}" value="${Math.min(10,maxBuy)}" style="width:100px;text-align:center;" />
+    <button class="btn" style="width:auto;padding:12px 25px;" onclick="buyPapers()">Buy 'Em!</button></div>
+    <div id="buyErr" style="color:#E88;margin-top:10px;"></div></div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+function buyPapers() {
+  const a = parseInt(document.getElementById("buyAmt").value);
+  const price = getPaperPrice();
+  const cost = a * price;
+  if (isNaN(a)||a<=0) { document.getElementById("buyErr").textContent="Buy at least one!"; return; }
+  if (cost>game.coins) { document.getElementById("buyErr").textContent="Not enough coins!"; return; }
+  game.coins-=cost; game.papersOwned+=a; game.screen="hub"; render();
+}
+
+// ========== MATH GATE: SELL ==========
+function renderSellGate(el) {
+  el.innerHTML = `${renderStats()}<h3>Hit the Streets!</h3>
+    ${npc("Danny Jacobson","The Smart One","A good newsboy knows their numbers fr. Quick math — lock in!")}
+    ${renderMathGate("Answer to sell!", () => { game.mathSolved++; game.screen="sell"; render(); })}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== SELL ==========
+function renderSell(el) {
+  if (game.papersOwned<=0) { game.screen="hub"; render(); return; }
+  const ev = SELL_EVENTS[Math.floor(Math.random()*SELL_EVENTS.length)];
+  const area = NYC_AREAS[game.area];
+  const sick = getSickInfo();
+  const mood = MOODS[game.mood] || MOODS.happy;
+  let sold = Math.floor(Math.random()*4)+1;
+  if (game.age>=16) sold++; if (game.reputation>=20) sold++;
+  sold += getUpgradeLevel("paperBonus"); // upgrade: more papers
+  sold = Math.min(sold, game.papersOwned);
+  sold += getEquipValue("sellBonus"); // whistle bonus
+  if (sick && sick.sellPenalty) sold = Math.max(1, sold - sick.sellPenalty); // cough penalty
+  sold = Math.min(sold, game.papersOwned);
+  let earned = Math.ceil(sold*area.paperBonus*getCycleDifficulty())+Math.max(0,ev.coins);
+  if (game.hasAutism) earned += 1;
+  earned += getUpgradeLevel("sellPower"); // upgrade: silver tongue
+  earned += (mood.sellBonus || 0); // mood bonus/penalty
+  if (sick && sick.coinPenalty) earned = Math.max(1, earned - sick.coinPenalty); // flu penalty
+  if (ev.coins<0) earned = Math.max(1, earned+ev.coins);
+  // Lucky's dice — chance to double
+  let doubled = false;
+  if (hasEquip("luckyDouble") && Math.random() < getEquipValue("luckyDouble")) { earned *= 2; doubled = true; }
+  let rep = (sold>=3?3:1)+ev.rep+getEquipValue("repBonus")+(mood.repBonus||0)+getUpgradeLevel("repBoost")*2;
+  let energyCost = Math.max(5, 15 - getEquipValue("energySave") + (sick && sick.energyPenalty ? sick.energyPenalty : 0));
+  game.papersOwned-=sold; game.papersSold+=sold; game.totalPapersSold+=sold; game.coins+=earned; game.reputation+=rep; game.energy-=energyCost; drainNeeds(8);
+  const hl = ["TROLLEY STRIKE ENTERS THIRD WEEK","FIRE LEAVES DOZENS HOMELESS","ROOSEVELT VISITS MANHATTAN","CORRUPTION ROCKS CITY HALL","BROOKLYN BRIDGE ANNIVERSARY","HEAT WAVE GRIPS CITY","IMMIGRANTS POUR THROUGH ELLIS ISLAND"][Math.floor(Math.random()*7)];
+  const rc = ev.good===true?"result-good":(ev.good===false?"result-bad":"result-neutral");
+  el.innerHTML = `${renderStats()}<div class="headline">${hl}</div>
+    ${song("Hit the streets, carry the banner!","Street Call")}
+    <div class="narrative">You hit the streets shouting:<br><strong style="color:#8B6914">"EXTRA! EXTRA! ${hl}!"</strong></div>
+    <div class="result-box ${rc}">${ev.text}</div>
+    <div class="result-box result-neutral">📰 Sold: <strong>${sold}</strong> | 💰 Earned: <strong>${earned}¢</strong> | ⭐ Rep: <strong>+${rep}</strong></div>
+    ${doubled?'<div class="result-box result-good">🎲 Lucky\'s Dice DOUBLED your earnings! SHEESH!</div>':""}
+    ${game.papersOwned>0&&game.energy>=15?`<button class="btn" onclick="game.screen='sell_gate'; render();"><span class="btn-icon">🗞️</span> Keep Selling (${game.papersOwned} left)</button>`:""}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== MINI GAMES ==========
+
+// Headline Scramble: unscramble a real 1899 headline
+const HEADLINE_SCRAMBLES = [
+  { scrambled: "TROLLEY RIKEST RSTENS HTRDI EEKW", answer: "TROLLEY STRIKE ENTERS THIRD WEEK", hint: "A work stoppage on the streetcars..." },
+  { scrambled: "RIOOGSVNE ESRTOLOEV STVISI TYIC", answer: "GOVERNOR ROOSEVELT VISITS CITY", hint: "The future president comes to town..." },
+  { scrambled: "IREF VSEALE ZNSDOE SLESOMEH", answer: "FIRE LEAVES DOZENS HOMELESS", hint: "Flames destroy homes..." },
+  { scrambled: "WNSBSEOY NO RSKTEI DAGMAEN RFAI IRCPE", answer: "NEWSBOYS ON STRIKE DEMAND FAIR PRICE", hint: "Kids who sell papers want justice..." },
+  { scrambled: "BLPSIUEHR SVCEA OT ENWSSOYB DAMNESD", answer: "PUBLISHER CAVES TO NEWSBOYS DEMANDS", hint: "The publisher gives in..." },
+  { scrambled: "OBROYNKL BRIDEG NVNIRESARYA ECRTEELDBA", answer: "BROOKLYN BRIDGE ANNIVERSARY CELEBRATED", hint: "A famous crossing has a birthday..." },
+];
+
+let currentHeadline = null;
+
+function renderHeadlineGame(el) {
+  currentHeadline = HEADLINE_SCRAMBLES[Math.floor(Math.random() * HEADLINE_SCRAMBLES.length)];
+  const words = currentHeadline.scrambled.split(" ");
+  el.innerHTML = `${renderStats()}
+    <h3>Headline Scramble!</h3>
+    ${npc("Jake Carson","Leader of the Newsboys","The headline got all scrambled up! Unscramble it before we go to press! You got this no cap!")}
+    <div class="math-gate">
+      <div style="color:#8B6914; font-size:1.1em; margin-bottom:10px;">Unscramble this headline:</div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:15px 0;">
+        ${words.map(w => `<span class="character-badge" style="font-size:1.1em; padding:6px 12px;">${w}</span>`).join("")}
+      </div>
+      <div style="color:#6B5A48; font-size:0.9em; margin:10px 0;">Hint: ${currentHeadline.hint}</div>
+      <input type="text" id="headlineAnswer" placeholder="Type the unscrambled headline..." style="text-transform:uppercase;" onkeydown="if(event.key==='Enter')checkHeadline()" />
+      <button class="btn" style="width:auto; margin:10px auto; padding:10px 30px; text-align:center;" onclick="checkHeadline()">Print It!</button>
+      <div id="headlineError"></div>
+    </div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Skip</button>`;
+}
+
+function checkHeadline() {
+  const val = document.getElementById("headlineAnswer").value.trim().toUpperCase();
+  if (val === currentHeadline.answer) {
+    game.miniGamesWon++; game.coins += 3 + getEquipValue("miniGameBonus"); game.reputation += 3;
+    game.screen = "hub"; render();
+  } else {
+    document.getElementById("headlineError").innerHTML = '<span class="error">That ain\'t right! Try again — look at the scrambled words!</span>';
+  }
+}
+
+// Selling Pitch: pick the best pitch for a headline
+const PITCH_SCENARIOS = [
+  { headline: "FIRE ON THE EAST SIDE", best: 1, pitches: [
+    "Paper here. Fire happened.",
+    "EXTRA! EXTRA! Massive fire sweeps the East Side! Families flee! Read all about it!",
+    "Um, there was a fire, I think? Wanna buy a paper?",
+  ]},
+  { headline: "GOVERNOR TO VISIT MANHATTAN", best: 0, pitches: [
+    "Governor Roosevelt himself comin' to OUR streets! Find out why — read it here!",
+    "Governor's visiting. Paper costs a penny.",
+    "Some politician's coming to town. Want one?",
+  ]},
+  { headline: "TROLLEY WORKERS WALK OUT", best: 2, pitches: [
+    "Trolleys ain't runnin'. Buy a paper.",
+    "Something about trolleys. Paper?",
+    "EXTRA! Every trolley in the city STOPPED! Workers say they ain't takin' it no more! Get the story!",
+  ]},
+  { headline: "CORRUPTION AT CITY HALL", best: 1, pitches: [
+    "City Hall did something bad. Read about it.",
+    "EXTRA! EXTRA! Politicians caught with their hands in the cookie jar! City Hall scandal! Names inside!",
+    "Corruption, huh? Yeah, that tracks. Paper's a penny.",
+  ]},
+  { headline: "HEAT WAVE GRIPS NEW YORK", best: 0, pitches: [
+    "Hottest day on record! Ten people collapse on Broadway! Doctor says stay inside — but read THIS first!",
+    "It's hot. Paper?",
+    "Weather report inside. Penny for a paper.",
+  ]},
+];
+
+let currentPitch = null;
+
+function renderPitchGame(el) {
+  currentPitch = PITCH_SCENARIOS[Math.floor(Math.random() * PITCH_SCENARIOS.length)];
+  el.innerHTML = `${renderStats()}
+    <h3>Sell That Paper!</h3>
+    ${npc("Leo","Danny's Little Brother","We're just little kids! Which pitch has the most rizz? Pick the one that slays!")}
+    <div class="math-gate">
+      <div style="color:#8B6914; font-size:1.1em; margin-bottom:10px;">Today's Headline:</div>
+      <div class="headline" style="margin:10px 0;">${currentPitch.headline}</div>
+      <div style="color:#1A1A1A; margin-bottom:15px;">Pick the BEST selling pitch:</div>
+      ${currentPitch.pitches.map((p, i) => `<button class="btn" onclick="checkPitch(${i})" style="text-align:left;"><span class="btn-icon">${i+1}.</span> "${p}"</button>`).join("")}
+      <div id="pitchResult"></div>
+    </div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Skip</button>`;
+}
+
+function checkPitch(choice) {
+  if (choice === currentPitch.best) {
+    game.miniGamesWon++; game.coins += 4 + getEquipValue("miniGameBonus"); game.reputation += 2;
+    document.getElementById("pitchResult").innerHTML = '<div class="result-box result-good">That\'s the one! Papers are FLYING off the stack! You ate that fr! +4 coins, +2 rep!</div>';
+    setTimeout(() => { game.screen = "hub"; render(); }, 1500);
+  } else {
+    document.getElementById("pitchResult").innerHTML = '<div class="result-box result-bad">Nah that pitch was mid. Try the one with more ENERGY! Newsboys gotta have that rizz!</div>';
+  }
+}
+
+// ========== MOVIE SCENE MOMENTS ==========
+function movieScene(title, desc, emoji) {
+  return `<div style="text-align:center; padding:15px; margin:12px 0; background:#D8D2C4; border:2px solid #8B6914; border-radius:8px; box-shadow:0 0 20px rgba(212,165,32,0.15);">
+    <div style="font-size:2em; margin-bottom:8px;">${emoji}</div>
+    <div style="font-family:'Playfair Display',serif; color:#8B6914; font-size:1.1em; margin-bottom:6px;">${title}</div>
+    <div style="color:#6B5A48; font-size:0.9em; font-style:italic;">${desc}</div>
+  </div>`;
+}
+
+
+function renderHangoutGate(el) {
+  el.innerHTML = `${renderStats()}<h3>Where You Headed?</h3>
+    ${npc("Lucky Hanlon","The Gambler","Quick numbers question before you go! Don't be mid about it!")}
+    ${renderMathGate("Answer to hang out!", () => { game.mathSolved++; game.screen="hangout"; render(); })}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== HANGOUT ==========
+function renderHangout(el) {
+  const sick = getSickInfo();
+  const sickEP = (sick && sick.energyPenalty) ? sick.energyPenalty : 0;
+  game.energy -= (10 + sickEP);
+  game.energy = Math.min(100, game.energy + getEquipValue("hangoutBonus"));
+  drainNeeds(5);
+  const scenes = [];
+  if (!game.metKate) scenes.push({ title:"Sal's Deli", content:`
+    <div class="narrative">A young woman with a notebook walks into Sal's. She's giving main character energy.</div>
+    ${npc("Kate Palmer","Reporter for The Sun","I'm Kate Palmer — and before you say anything, yes that IS my real name. I write for The New York Sun. Mind if I ask you some questions, "+game.name+"? This story is gonna be fire.")}
+    <div class="narrative">You tell her everything — the hours, the unfair prices, Weasel's scams.</div>
+    ${npc("Kate Palmer","Reporter for The Sun","Write what you know, they say. Well NOW I know what to write. You guys are lowkey iconic. Keep fighting.")}
+    ${song("Write what you see, tell it true!","Kate's Motto")}
+    <div class="result-box result-good">Met <strong>Kate Palmer</strong>! She understood the assignment. Rep +5</div>`,
+    after:()=>{game.metKate=true;game.reputation+=5;}});
+  if (!game.metSpike&&game.day>=2) scenes.push({ title:"Brooklyn Bridge", content:`
+    <div class="narrative">You cross the bridge looking for Spike Connors. Bro's reputation is unmatched.</div>
+    ${npc("Spike Connors","King of Brooklyn","So you're one of Jake's crew? "+game.name+"? Yeah I heard about you. The streets be yapping.")}
+    <div class="narrative">Spike spits off the bridge and gives you the sigma stare.</div>
+    ${npc("Spike Connors","King of Brooklyn","I need to see that you got what it takes. Show me you're not mid. I need a guarantee.")}
+    <div class="result-box result-good">Met <strong>Spike Connors</strong>! Vibe check passed. Rep +5</div>`,
+    after:()=>{game.metSpike=true;game.reputation+=5;}});
+  if (!scenes.length) {
+    const g = [
+      { title:"Maggie Larson's Theater", content:`<div class="narrative">You sneak into Maggie's theater. The vibes are immaculate.</div>${npc("Maggie Larson","The Bowery Beauty","Honey, you look like you ain't slept in days. That's not the serve you think it is. Sit down, I'll get you somethin' to eat.")}${song("Top of the world in the city that never sleeps!","City Life")}<div class="result-box result-good">Energy +15, Rep +2. Self care is not mid.</div>`, after:()=>{game.energy=Math.min(100,game.energy+15);game.reputation+=2;}},
+      { title:"Sal's Deli", content:`<div class="narrative">Newsboys swapping stories at Sal's. The yapping is legendary.</div>${npc("Lucky Hanlon","The Gambler","Never bet a guy named Lucky! Learned THAT the hard way fr. Anyway, "+game.name+", tip on the fifth race — sure thing no cap!")}${npc("Danny Jacobson","The Smart One","Don't listen to Lucky. Save your coins. Bro's track record is an L streak.")}<div class="result-box result-good">Energy +10, Rep +2</div>`, after:()=>{game.energy=Math.min(100,game.energy+10);game.reputation+=2;}},
+      { title:"The Rooftop", content:`<div class="narrative">Jake's sketching the skyline. Bro's art is lowkey fire.</div>${npc("Jake Carson","Leader of the Newsboys","I got a place in mind — Santa Fe. Clean air. Open sky. No Prescott, no Delaneys. You ever dream about gettin' outta here, "+game.name+"? Because same fr fr.")}${song("Somewhere out there the sky goes on forever...","Dreaming of the West")}<div class="result-box result-neutral">Rep +3</div>`, after:()=>{game.reputation+=3;}},
+      { title:"The Fire Escape", content:`<div class="narrative">Cricket's watching the city from the fire escape. Peaceful vibes.</div>${npc("Cricket","Jake's Best Friend","You know what I like about being a newsboy? We look out for each other. Real ones fr. Just you wait — someday I'm gonna sit right down in the sun and let it bake this lousy leg! That's gonna be bussin.")}<div class="result-box result-good">Energy +10, Rep +2</div>`, after:()=>{game.energy=Math.min(100,game.energy+10);game.reputation+=2;}}
+    ];
+    scenes.push(g[Math.floor(Math.random()*g.length)]);
+  }
+  const s = scenes[0]; s.after();
+  el.innerHTML = `${renderStats()}<div class="location-tag">${s.title}</div>${s.content}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== MATH GATE: STRIKE ==========
+function renderStrikeGate(el) {
+  const isS = !game.strikeStarted;
+  el.innerHTML = `${renderStats()}<h3>${isS?"Ready to Strike?":"Strike Time!"}</h3>
+    ${isS?npc("Jake Carson","Leader of the Newsboys","You wanna stand with us? Prove you're sharp!"):npc("Danny Jacobson","The Smart One","Numbers check before the picket line!")}
+    ${renderMathGate("Answer to join!", () => { game.mathSolved++; game.screen=isS?"strike_start":"strike"; render(); })}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== STRIKE START ==========
+function renderStrikeStart(el) {
+  game.strikeStarted=true; game.strikeSolidarity=10; game.energy-=20;
+  el.innerHTML = `${renderStats()}<div class="chapter-title">The Strike Begins!</div><div class="headline">NEWSBOYS ON STRIKE!</div>
+    ${movieScene("\"Seize the Day\"", "Jake leaps onto the back of a wagon in front of The World building. Newsboys tear up newspapers and throw them into the air. The Delaney brothers charge in but the newsboys link arms and hold the line. It's chaos — and it's beautiful.", "✊📰🔥")}
+    ${song("Now is the time to take a stand! Stare down the odds and hold your ground!","The Newsboys' Creed")}
+    <div class="narrative">Jake climbs on the wagon. The Delaneys try to pull him down, but Danny and Lucky hold them back.</div>
+    ${npc("Jake Carson","Leader of the Newsboys",getCycleVillain().name+" thinks we're NOTHING! Are we NOTHING?! NAH FAM! We're about to cook!")}
+    ${npc("Danny Jacobson","The Smart One","It's a rigged game fr. If we don't sell their papers, they can't make money. That's just math. And math don't lie.")}
+    <div class="narrative">Jake turns to you with that sigma look.</div>
+    ${npc("Jake Carson","Leader of the Newsboys",game.name+" — cover "+game.area+". Tell every newsboy: we don't sell a SINGLE paper! Lock in!")}
+    ${song("The city will know! That we been here!","Battle Cry")}
+    <div class="result-box result-good"><strong>STRIKE ${game.cycle} BEGUN!</strong> Solidarity: 10% — Build to ${getSolidarityNeeded()}% for the rally!</div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">✊</span> "Let's Cook!"</button>`;
+}
+
+// ========== STRIKE ==========
+function renderStrike(el) {
+  const ev = STRIKE_EVENTS[Math.floor(Math.random()*STRIKE_EVENTS.length)];
+  const solBonus = getEquipValue("strikeBonus");
+  const strikeRepBonus = getEquipValue("strikeRepBonus");
+  const mood = MOODS[game.mood] || MOODS.happy;
+  const sick = getSickInfo();
+  const moodStrikeBonus = mood.strikeBonus || 0;
+  const sickEnergyPenalty = (sick && sick.energyPenalty) ? sick.energyPenalty : 0;
+  game.strikeSolidarity=Math.min(100,game.strikeSolidarity+ev.sol+solBonus+moodStrikeBonus+getUpgradeLevel("strikeForce")*3); game.reputation+=ev.rep+strikeRepBonus+(mood.repBonus||0); game.energy-=(20+sickEnergyPenalty); game.strikeActions++; drainNeeds(12);
+  let sp = "";
+  if (game.strikeActions===3&&!game.cricketArrested) { game.cricketArrested=true;
+    sp=`${movieScene("Cricket Arrested", "The bulls grab Cricket and drag him away. He swings his crutch but there are too many of them. Jake tries to reach him but is held back. Cricket disappears into the paddy wagon headed for the Refuge.", "😢🚔")}
+    <div class="result-box result-bad" style="border-color:#8B2500;"><strong style="color:#8B2500;">BREAKING:</strong> Cricket arrested! Taken to the Refuge!</div>
+    ${npc("Jake Carson","Leader of the Newsboys","CRICKET! Nah nah nah this is NOT happening!")}${song("Dear Jake, they locked me up in here and I'm lowkey scared...","Letter from the Refuge")}`;
+    game.strikeSolidarity=Math.min(100,game.strikeSolidarity+5); }
+  if (game.strikeActions===5&&!game.jakeAlmostQuit) { game.jakeAlmostQuit=true;
+    sp+=`${movieScene("Jake's Betrayal?", "Jake sits alone in Prescott's office. A real desk. Real paints. Everything he ever wanted. But through the window he can see the newsboys on the street below, still fighting. He looks at the drawing in his hand — a cartoon of the strike.", "🎨💔")}
+    <div class="result-box result-bad"><strong>Jake is wavering.</strong> Prescott offered him a deal...</div>
+    ${npc("Jake Carson","Leader of the Newsboys","They offered me a deal. My own desk at The World. I'd be a real artist... but I'd be a scab. That's not sigma, that's just down bad.")}
+    <div class="result-box result-good">YOU rally the newsboys around Jake! Rizz activated!</div>
+    ${npc("Kate Palmer","Reporter","Jake Carson — don't you DARE walk away now. That would be the biggest L of your life and you know it.")}`;
+    game.reputation+=5; }
+  el.innerHTML = `${renderStats()}<div class="headline">STRIKE CONTINUES!</div>
+    <div style="margin:10px 0;"><div style="display:flex;justify-content:space-between;"><span style="color:#8B6914;">Solidarity</span><span style="color:#8B6914;font-weight:bold;">${game.strikeSolidarity}%</span></div>
+    <div class="strike-meter"><div class="strike-fill" style="width:${Math.min(100,game.strikeSolidarity)}%">${game.strikeSolidarity>=getSolidarityNeeded()?"RALLY READY!":"LOCKED IN!"}</div></div></div>
+    <div class="result-box result-good">${ev.text}</div>${ev.d||""}
+    <div class="result-box result-neutral">✊ +${ev.sol}% | ⭐ +${ev.rep}</div>${sp}
+    ${game.strikeSolidarity>=getSolidarityNeeded()?`<div class="result-box result-good" style="text-align:center;font-size:1.1em;border-color:#8B6914;"><strong>Ready for the CITY-WIDE RALLY!</strong></div>${song("Once and for all, we stand together!","The Final Stand")}`:""}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== MATH GATE: RALLY ==========
+function renderRallyGate(el) {
+  el.innerHTML = `${renderStats()}<h3>The Biggest Day!</h3>
+    ${npc("Jake Carson","Leader of the Newsboys","This is it, "+game.name+". One last question — time to lock in fr. You ready?")}
+    ${renderMathGate("Answer to start the rally!", () => { game.mathSolved++; game.screen="rally"; render(); })}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== RALLY ==========
+function renderRally(el) {
+  game.energy-=30;
+  const v = getCycleVillain();
+  const sh=[...RALLY_EVENTS].sort(()=>Math.random()-0.5); let ti=0, eh="";
+  for (let i=0;i<Math.min(4,sh.length);i++) { ti+=sh[i].impact; eh+=`<div class="result-box result-good">${sh[i].text}</div>`; if(sh[i].d) eh+=sh[i].d; }
+  game.rallyImpact=ti; game.reputation+=ti;
+  // Win the rally — reset strike, bump cycle, keep playing
+  const wonCycle = game.cycle;
+  game.strikeStarted=false; game.strikeSolidarity=0; game.strikeActions=0;
+  game.rallyHeld=false; game.rallyJustWon=true;
+  game.cricketArrested=false; game.jakeAlmostQuit=false;
+  game.lastRallyDay=game.day;
+  game.cycle++; game.coins+=5; game.helpsLeft+=4; // bonus for winning
+  el.innerHTML = `${renderStats()}<div class="chapter-title">The Rally</div><div class="headline">CITY-WIDE RALLY!</div>
+    <div class="location-tag">Maggie Larson's Theater / City Hall</div>
+    ${movieScene("\"Once and for All\"", "Hundreds of newsboys march through the streets of Manhattan toward City Hall. They carry hand-painted signs. Spike Connors leads Brooklyn across the bridge. Kate's story is plastered on every lamppost.", "🏛️✊📰")}
+    ${song("Once and for all! We finish this once and for all!","The Final Stand")}
+    <div class="narrative">This is it, ${game.name}. Newsboys from every corner streaming in...</div>${eh}
+    ${movieScene(v.name+"'s Office", v.name+" stares out the window at the sea of children below. Hands trembling. Picks up the phone and makes the call. The newsboys erupt in cheers.", "🏢📞🎉")}
+    <div class="newspaper-border" style="text-align:center;">
+      <div style="font-size:1.4em;color:#8B2500;margin-bottom:10px;font-family:'Playfair Display',serif;">${v.name.toUpperCase()} CAVES! THE NEWSBOYS WIN!</div>
+      <div style="color:#8B6914;font-size:1.1em;margin:10px 0;">Strike ${wonCycle} won! ${"⭐".repeat(Math.min(wonCycle,7))}</div>
+      <p style="color:#8B6914;">Rally Impact: +${ti} Rep | +5 Bonus Coins</p></div>
+    ${npc("Jake Carson","Leader of the Newsboys","We did it AGAIN! Kings of New York! No cap! But the streets don't stop — back to work tomorrow!")}
+    ${song("We own these streets! Every corner, every block — this is OUR city!","Victory")}
+    <button class="btn" onclick="game.rallyJustWon=false; game.screen='hub'; render();"><span class="btn-icon">📰</span> Back to the Streets!</button>`;
+}
+
+// ========== SHOP ==========
+const SHOP_ITEMS = [
+  { id:"cap", name:"Newsboy Cap", desc:"A fresh cap. +2 rep per sale. Drip is not optional.", cost:8, type:"equip", effect:"repBonus", value:2, emoji:"🧢" },
+  { id:"bag", name:"Paper Bag", desc:"Carry 3 extra papers per buy. Inventory management fr.", cost:12, type:"equip", effect:"carryBonus", value:3, emoji:"👜" },
+  { id:"shoes", name:"Running Shoes", desc:"-5 energy per sell action. Speed is the meta.", cost:15, type:"equip", effect:"energySave", value:5, emoji:"👟" },
+  { id:"whistle", name:"Newsboy Whistle", desc:"+1 paper sold per sell action. Attention grabber no cap.", cost:20, type:"equip", effect:"sellBonus", value:1, emoji:"📯" },
+  { id:"apple", name:"Apple", desc:"Restore 20 energy right now. Self care arc.", cost:3, type:"consumable", effect:"energy", value:20, emoji:"🍎" },
+  { id:"sandwich", name:"Sal's Sandwich", desc:"Restore 40 energy. Bussin food from Sal's Deli.", cost:6, type:"consumable", effect:"energy", value:40, emoji:"🥪" },
+  { id:"coffee", name:"Hot Coffee", desc:"Restore 30 energy + 2 rep. Caffeine grindset.", cost:5, type:"consumable", effect:"energyRep", value:30, emoji:"☕" },
+  { id:"ink", name:"Ink Pen", desc:"+5 rep instantly. Write your own headlines.", cost:7, type:"consumable", effect:"rep", value:5, emoji:"🖋️" },
+  { id:"coat", name:"Warm Coat", desc:"No energy loss from bad weather events. Winter arc buff.", cost:25, type:"equip", effect:"weatherProof", value:1, emoji:"🧥" },
+  { id:"notebook", name:"Reporter's Notebook", desc:"+3 coins per mini game win. Knowledge is money.", cost:18, type:"equip", effect:"miniGameBonus", value:3, emoji:"📓" },
+  { id:"dice", name:"Lucky's Dice", desc:"10% chance to double sell earnings. Gambler's edge.", cost:22, type:"equip", effect:"luckyDouble", value:0.1, emoji:"🎲" },
+  { id:"bandana", name:"Red Bandana", desc:"+5 solidarity per strike action. Strike drip.", cost:14, type:"equip", effect:"strikeBonus", value:5, emoji:"🔴" },
+  { id:"map", name:"City Map", desc:"Unlock bonus area: Wall Street (1.3x paper bonus).", cost:30, type:"equip", effect:"unlockArea", value:"Wall Street", emoji:"🗺️" },
+  { id:"megaphone", name:"Megaphone", desc:"+3 rally impact. Make your voice heard fr.", cost:28, type:"equip", effect:"rallyBonus", value:3, emoji:"📢" },
+  { id:"locket", name:"Family Locket", desc:"+1 coin every time you sleep. Passive income.", cost:35, type:"equip", effect:"sleepIncome", value:1, emoji:"📿" },
+  { id:"sketch", name:"Jake's Sketch", desc:"A drawing by Jake. +10 rep. Collectible.", cost:10, type:"consumable", effect:"rep", value:10, emoji:"🎨" },
+  { id:"newspaper_hat", name:"Newspaper Hat", desc:"Made from old papers. +3 rep per sale. Iconic look.", cost:16, type:"equip", effect:"repBonus", value:3, emoji:"📰" },
+  { id:"harmonica", name:"Harmonica", desc:"+15 energy when you hang out. Music heals.", cost:12, type:"equip", effect:"hangoutBonus", value:15, emoji:"🎵" },
+  { id:"slingshot", name:"Slingshot", desc:"+3 rep per strike action. For the Delaneys.", cost:10, type:"equip", effect:"strikeRepBonus", value:3, emoji:"🏹" },
+  { id:"pie", name:"Maggie's Pie", desc:"Full energy restore. The GOAT of food.", cost:10, type:"consumable", effect:"energy", value:100, emoji:"🥧" },
+  // Food & Drink (hunger/thirst)
+  { id:"bread", name:"Bread Roll", desc:"+30 hunger. Cheap and filling.", cost:2, type:"consumable", effect:"hunger", value:30, emoji:"🍞" },
+  { id:"soup", name:"Bowl of Soup", desc:"+50 hunger, +10 thirst. Sal's famous soup.", cost:4, type:"consumable", effect:"hungerThirst", value:50, emoji:"🍲" },
+  { id:"steak", name:"Steak Dinner", desc:"+100 hunger. Full meal at Sal's. Bussin.", cost:8, type:"consumable", effect:"hunger", value:100, emoji:"🥩" },
+  { id:"water", name:"Cup of Water", desc:"+40 thirst. Free from the pump... jk it's 1¢.", cost:1, type:"consumable", effect:"thirst", value:40, emoji:"💧" },
+  { id:"lemonade", name:"Lemonade", desc:"+60 thirst, +5 energy. Refreshing fr.", cost:3, type:"consumable", effect:"thirstEnergy", value:60, emoji:"🍋" },
+  { id:"milk", name:"Bottle of Milk", desc:"+50 thirst, +20 hunger. The classic.", cost:4, type:"consumable", effect:"milkCombo", value:0, emoji:"🥛" },
+  { id:"candy", name:"Penny Candy", desc:"+10 hunger, mood boost! Instant serotonin.", cost:1, type:"consumable", effect:"candy", value:10, emoji:"🍬" },
+  { id:"hotdog", name:"Street Hot Dog", desc:"+40 hunger. Classic NYC street food.", cost:3, type:"consumable", effect:"hunger", value:40, emoji:"🌭" },
+  { id:"pretzel", name:"Soft Pretzel", desc:"+35 hunger. Fresh from the cart.", cost:2, type:"consumable", effect:"hunger", value:35, emoji:"🥨" },
+  { id:"tea", name:"Hot Tea", desc:"+30 thirst, heals cold faster. Comfort drink.", cost:2, type:"consumable", effect:"teaHeal", value:30, emoji:"🍵" },
+  { id:"feast", name:"Full Feast", desc:"+100 hunger, +100 thirst, +50 energy. The ultimate meal.", cost:15, type:"consumable", effect:"feast", value:0, emoji:"🍗" },
+  { id:"medicine", name:"Medicine", desc:"Cures any sickness instantly. Doctor's orders.", cost:10, type:"consumable", effect:"cure", value:0, emoji:"💊" },
+];
+
+function hasItem(id) { return game.inventory.includes(id); }
+function hasEquip(effect) { return SHOP_ITEMS.some(i => i.type==="equip" && i.effect===effect && game.inventory.includes(i.id)); }
+function getEquipValue(effect) {
+  let total = 0;
+  for (const item of SHOP_ITEMS) {
+    if (item.type==="equip" && item.effect===effect && game.inventory.includes(item.id)) total += item.value;
+  }
+  return total;
+}
+
+function buyShopItem(id) {
+  const item = SHOP_ITEMS.find(i => i.id === id);
+  if (!item || game.coins < item.cost) return;
+  game.coins -= item.cost;
+  if (item.type === "equip") {
+    if (!game.inventory.includes(id)) game.inventory.push(id);
+    game.shopBought.push(id);
+  } else {
+    // Consumable — apply immediately
+    if (item.effect === "energy") game.energy = Math.min(100, game.energy + item.value);
+    else if (item.effect === "energyRep") { game.energy = Math.min(100, game.energy + item.value); game.reputation += 2; }
+    else if (item.effect === "rep") game.reputation += item.value;
+    else if (item.effect === "hunger") game.hunger = Math.min(100, game.hunger + item.value);
+    else if (item.effect === "thirst") game.thirst = Math.min(100, game.thirst + item.value);
+    else if (item.effect === "hungerThirst") { game.hunger = Math.min(100, game.hunger + item.value); game.thirst = Math.min(100, game.thirst + 10); }
+    else if (item.effect === "thirstEnergy") { game.thirst = Math.min(100, game.thirst + item.value); game.energy = Math.min(100, game.energy + 5); }
+    else if (item.effect === "milkCombo") { game.thirst = Math.min(100, game.thirst + 50); game.hunger = Math.min(100, game.hunger + 20); }
+    else if (item.effect === "candy") { game.hunger = Math.min(100, game.hunger + item.value); game.mood = "happy"; }
+    else if (item.effect === "teaHeal") { game.thirst = Math.min(100, game.thirst + item.value); if (game.sick) game.sickDaysLeft = Math.max(0, game.sickDaysLeft - 1); if (game.sickDaysLeft <= 0) { game.sick = null; } }
+    else if (item.effect === "feast") { game.hunger = 100; game.thirst = 100; game.energy = Math.min(100, game.energy + 50); }
+    else if (item.effect === "cure") { game.sick = null; game.sickDaysLeft = 0; }
+  }
+  // Unlock Wall Street if map bought
+  if (item.id === "map" && !NYC_AREAS["Wall Street"]) {
+    NYC_AREAS["Wall Street"] = { desc: "The money district. Rich people buy papers fast.", paperBonus: 1.3 };
+  }
+  renderShop(document.getElementById("game"));
+}
+
+function renderShop(el) {
+  let items = "";
+  for (const item of SHOP_ITEMS) {
+    const owned = item.type === "equip" && game.inventory.includes(item.id);
+    const canBuy = game.coins >= item.cost && !owned;
+    items += `<div style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;background:${owned?"rgba(107,142,35,0.1)":"rgba(139,101,20,0.05)"};border:1px solid ${owned?"#6B8E23":"#C4B896"};border-radius:8px;">
+      <div style="font-size:1.8em;min-width:40px;text-align:center;">${item.emoji}</div>
+      <div style="flex:1;">
+        <div style="font-weight:bold;color:#1A1A1A;">${item.name} ${owned?'<span style="color:#6B8E23;">(OWNED)</span>':""}</div>
+        <div style="font-size:0.85em;color:#6B5A48;">${item.desc}</div>
+      </div>
+      <div style="text-align:right;min-width:70px;">
+        ${owned?'<span style="color:#6B8E23;">✓</span>':`<button class="btn" style="width:auto;padding:6px 14px;font-size:0.85em;margin:0;${canBuy?"":"opacity:0.5;pointer-events:none;"}" onclick="buyShopItem('${item.id}')">${item.cost}¢</button>`}
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = `${renderStats()}<h3>🛒 The Shop</h3>
+    ${npc("Maggie Larson","The Bowery Beauty","Come in, come in! I got everything a newsboy needs. Drip, food, tools — you name it!")}
+    <div style="margin:10px 0;">
+      ${game.inventory.length>0?`<div style="color:#6B5A48;font-size:0.9em;margin-bottom:8px;">Your gear: ${game.inventory.map(id=>{const i=SHOP_ITEMS.find(x=>x.id===id);return i?i.emoji+" "+i.name:"";}).join(", ")}</div>`:""}
+      ${items}
+    </div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== SICKNESS SYSTEM ==========
+const SICKNESSES = [
+  { id: "cold", name: "Common Cold", desc: "Sneezing and sniffling. -10 energy per action.", severity: 1, duration: 2, energyPenalty: 10, emoji: "🤧" },
+  { id: "flu", name: "The Flu", desc: "Fever and chills. -20 energy per action, -1 coin per sale.", severity: 2, duration: 3, energyPenalty: 20, coinPenalty: 1, emoji: "🤒" },
+  { id: "cough", name: "Bad Cough", desc: "Can't yell headlines properly. -2 papers sold per sell.", severity: 1, duration: 2, sellPenalty: 2, emoji: "😷" },
+  { id: "stomachache", name: "Stomachache", desc: "Shouldn't have eaten that street food. -15 energy per action.", severity: 1, duration: 1, energyPenalty: 15, emoji: "🤢" },
+  { id: "fever", name: "High Fever", desc: "You're burning up. Can't sell or strike today. Rest only.", severity: 3, duration: 2, blockActions: true, emoji: "🥵" },
+  { id: "sprain", name: "Sprained Ankle", desc: "Twisted it running from the Delaneys. -25 energy per action.", severity: 2, duration: 3, energyPenalty: 25, emoji: "🦶" },
+  { id: "headache", name: "Headache", desc: "Can't think straight. Math is harder.", severity: 1, duration: 1, energyPenalty: 5, emoji: "🤕" },
+  { id: "exhaustion", name: "Exhaustion", desc: "You've been grinding too hard. Max energy capped at 60.", severity: 2, duration: 2, energyCap: 60, emoji: "😴" },
+];
+
+function getSickChance() { return Math.min(0.25, 0.05 + game.day * 0.005); }
+
+function tryGetSick() {
+  if (game.sick) return; // already sick
+  if (hasEquip("weatherProof") && Math.random() < 0.5) return; // coat helps
+  const sickChance = getSickChance() * (1 - getUpgradeLevel("sickResist") * 0.25);
+  if (Math.random() < sickChance) {
+    const s = SICKNESSES[Math.floor(Math.random() * SICKNESSES.length)];
+    game.sick = s.id;
+    game.sickDaysLeft = s.duration;
+  }
+}
+
+function getSickInfo() { return game.sick ? SICKNESSES.find(s => s.id === game.sick) : null; }
+
+function sickStatusHTML() {
+  const s = getSickInfo();
+  if (!s) return "";
+  return `<div class="result-box result-bad" style="text-align:center;">${s.emoji} <strong>${s.name}</strong> — ${s.desc} (${game.sickDaysLeft} day${game.sickDaysLeft>1?"s":""} left)</div>`;
+}
+
+// ========== MOOD / FEELINGS SYSTEM ==========
+const MOODS = {
+  happy: { emoji: "😊", label: "Happy", sellBonus: 1, repBonus: 1, color: "#6B8E23" },
+  excited: { emoji: "🤩", label: "Hyped", sellBonus: 2, repBonus: 2, color: "#D4A520" },
+  sad: { emoji: "😢", label: "Sad", sellBonus: -1, repBonus: -1, color: "#6B5A48" },
+  angry: { emoji: "😤", label: "Mad", sellBonus: 0, repBonus: 0, strikeBonus: 5, color: "#8B2500" },
+  anxious: { emoji: "😰", label: "Anxious", sellBonus: -1, repBonus: 0, color: "#8B7355" },
+  confident: { emoji: "😎", label: "Confident", sellBonus: 2, repBonus: 2, color: "#8B6914" },
+  tired: { emoji: "😴", label: "Tired", sellBonus: -1, repBonus: -1, color: "#999" },
+  grateful: { emoji: "🥹", label: "Grateful", sellBonus: 1, repBonus: 3, color: "#6B8E23" },
+  lonely: { emoji: "😔", label: "Lonely", sellBonus: -1, repBonus: -2, color: "#6B5A48" },
+  brave: { emoji: "💪", label: "Brave", sellBonus: 1, repBonus: 2, strikeBonus: 3, color: "#8B2500" },
+};
+
+const MOOD_TRIGGERS = [
+  { mood: "excited", trigger: () => game.rallyJustWon, msg: "You just won a strike! HYPED!" },
+  { mood: "sad", trigger: () => game.cricketArrested, msg: "Cricket's in the Refuge... you're worried about him." },
+  { mood: "angry", trigger: () => game.strikeStarted, msg: "The strike has you FIRED UP." },
+  { mood: "grateful", trigger: () => game.metKate && game.metSpike, msg: "You've got real friends now. That hits different." },
+  { mood: "tired", trigger: () => game.energy < 30, msg: "Running on fumes fr." },
+  { mood: "confident", trigger: () => game.reputation >= 50, msg: "Everyone knows your name. You're THAT newsboy." },
+  { mood: "lonely", trigger: () => !game.hasFolks && game.day > 5 && Math.random() < 0.3, msg: "You miss having folks sometimes." },
+  { mood: "brave", trigger: () => game.strikeActions >= 3, msg: "Nothing scares you anymore." },
+];
+
+function updateMood() {
+  // Check triggers in order
+  for (const t of MOOD_TRIGGERS) {
+    if (t.trigger()) { game.mood = t.mood; return; }
+  }
+  // Random mood shifts
+  const moods = ["happy","happy","happy","confident","anxious","grateful"];
+  game.mood = moods[Math.floor(Math.random() * moods.length)];
+}
+
+function moodHTML() {
+  const m = MOODS[game.mood] || MOODS.happy;
+  return `<span style="color:${m.color};">${m.emoji} ${m.label}</span>`;
+}
+
+// ========== BIRTHDAY SYSTEM ==========
+// ========== HUNGER / THIRST ==========
+function drainNeeds(amount) {
+  const hungerReduction = Math.max(1, Math.floor(amount * (1 - getUpgradeLevel("hungerSlow") * 0.2)));
+  const thirstReduction = Math.max(1, Math.floor(amount * 1.2 * (1 - getUpgradeLevel("thirstSlow") * 0.2)));
+  game.hunger = Math.max(0, game.hunger - hungerReduction);
+  game.thirst = Math.max(0, game.thirst - thirstReduction);
+  // Penalties for being hungry/thirsty
+  if (game.hunger <= 0) game.energy = Math.max(0, game.energy - 10);
+  if (game.thirst <= 0) game.energy = Math.max(0, game.energy - 15);
+}
+
+function needsWarningHTML() {
+  let w = "";
+  if (game.hunger <= 20) w += `<div class="result-box result-bad" style="font-size:0.9em;">🍞 You're starving! Buy food from the shop or you'll lose energy!</div>`;
+  if (game.thirst <= 20) w += `<div class="result-box result-bad" style="font-size:0.9em;">💧 You're dehydrated! Buy a drink or you'll collapse!</div>`;
+  return w;
+}
+
+function setupBirthday() {
+  // Birthday happens on a random day between 10-30
+  game.birthday = 10 + Math.floor(Math.random() * 20);
+}
+
+function checkBirthday() {
+  // Recurring birthdays every 30 days for infinite play
+  if (game.day >= game.birthday && (game.day - game.birthday) % 30 === 0) return true;
+  return false;
+}
+
+function birthdayHTML() {
+  if (!checkBirthday()) return "";
+  game.age++; // happy birthday!
+  game.mood = "excited";
+  const gifts = [
+    { text: "Jake gives you a hand-drawn portrait! +5 rep", rep: 5, coins: 0 },
+    { text: "Danny gives you a book! +3 rep, +2 coins", rep: 3, coins: 2 },
+    { text: "Cricket gives you his lucky penny! +1 coin, +3 rep", rep: 3, coins: 1 },
+    { text: "Kate writes a birthday headline about you! +8 rep", rep: 8, coins: 0 },
+    { text: "Maggie bakes you a cake! Full energy!", rep: 2, coins: 0, energy: 100 },
+    { text: "Lucky wins a bet and splits it with you! +5 coins", rep: 1, coins: 5 },
+    { text: "Spike sends a card from Brooklyn! +4 rep", rep: 4, coins: 0 },
+    { text: "ALL the newsboys chip in for a gift! +3 coins, +5 rep", rep: 5, coins: 3 },
+  ];
+  const gift = gifts[Math.floor(Math.random() * gifts.length)];
+  game.reputation += gift.rep; game.coins += gift.coins;
+  if (gift.energy) game.energy = gift.energy;
+  return `<div class="newspaper-border" style="text-align:center; border-color:#D4A520; background:rgba(212,165,32,0.1);">
+    <div style="font-size:2em;">🎂🎉🎈</div>
+    <div style="font-family:'Playfair Display',serif; color:#8B6914; font-size:1.3em; margin:8px 0;">HAPPY BIRTHDAY, ${game.name}!</div>
+    <div style="color:#1A1A1A;">You turned <strong>${game.age}</strong>! The whole lodging house celebrates!</div>
+    <div class="result-box result-good" style="margin-top:10px;">${gift.text}</div>
+  </div>`;
+}
+
+// ========== CHECKUP SYSTEM ==========
+function renderCheckup() {
+  const s = getSickInfo();
+  const m = MOODS[game.mood] || MOODS.happy;
+  let health = "Healthy";
+  let healthColor = "#6B8E23";
+  if (s) { health = s.name; healthColor = s.severity >= 2 ? "#8B2500" : "#D4A520"; }
+
+  let items = game.inventory.map(id => { const i = SHOP_ITEMS.find(x=>x.id===id); return i ? i.emoji + " " + i.name : ""; }).join(", ") || "Nothing yet";
+
+  return `<div class="newspaper-border" style="margin:10px 0;">
+    <div style="font-family:'Playfair Display',serif; color:#8B6914; font-size:1.1em; margin-bottom:8px;">📋 Daily Checkup — Day ${game.day}</div>
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; font-size:0.9em;">
+      <div>Health: <strong style="color:${healthColor};">${s?s.emoji+" ":""} ${health}</strong></div>
+      <div>Mood: <strong>${moodHTML()}</strong></div>
+      <div>Energy: <strong>${game.energy}%</strong></div>
+      <div>Age: <strong>${game.age}</strong></div>
+      <div>Coins: <strong>${game.coins}¢</strong></div>
+      <div>Rep: <strong>${game.reputation}</strong></div>
+      <div>Strikes Won: <strong>${game.cycle - 1}</strong></div>
+      <div>Papers Sold: <strong>${game.totalPapersSold}</strong></div>
+    </div>
+    <div style="margin-top:6px;font-size:0.85em;color:#6B5A48;">Gear: ${items}</div>
+    ${s?`<div style="margin-top:6px;color:#8B2500;font-size:0.9em;">${s.emoji} ${s.name}: ${s.desc} (${game.sickDaysLeft} day${game.sickDaysLeft>1?"s":""} left)</div>`:""}
+    ${game.mood==="sad"||game.mood==="lonely"||game.mood==="anxious"?`<div style="margin-top:6px;color:#6B5A48;font-size:0.9em;">💭 Try hanging out with friends to feel better!</div>`:""}
+  </div>`;
+}
+
+// ========== ASK FOR HELP ==========
+const NPC_HELP = [
+  { name: "Jake Carson", title: "Leader of the Newsboys", emoji: "🎨",
+    helps: [
+      { label: "Sell with me", desc: "Jake helps you sell papers on his best corner.", need: "energy", needAmt: 10, result: (g) => { const bonus = Math.floor(Math.random()*3)+2; g.papersOwned = Math.max(0, g.papersOwned); const sold = Math.min(bonus, g.papersOwned); g.papersOwned -= sold; g.papersSold += sold; g.totalPapersSold += sold; const earned = sold * 2; g.coins += earned; g.energy -= 10; drainNeeds(5); return `Jake took you to his best corner. You sold ${sold} extra papers and earned ${earned}¢! "That's how we do it, no cap."`; }},
+      { label: "Pep talk", desc: "Jake gives you a motivational speech. Energy +20, mood boost.", need: null, result: (g) => { g.energy = Math.min(100, g.energy + 20); g.mood = "brave"; return `"${g.name}, you're one of us now. And we don't quit. EVER. Lock in!" Energy +20, feeling brave!`; }},
+      { label: "Drawing lesson", desc: "Jake teaches you to draw. +5 rep.", need: null, result: (g) => { g.reputation += 5; return `Jake shows you how to sketch the Brooklyn Bridge. "Not bad, kid. You got potential fr." Rep +5!`; }},
+    ]},
+  { name: "Kate Palmer", title: "Reporter", emoji: "📝", need: "metKate",
+    helps: [
+      { label: "Write about me", desc: "Kate writes a story about you. +8 rep.", need: null, result: (g) => { g.reputation += 8; return `Kate scribbles furiously in her notebook. "This is GOLD. '${g.name}: The Newsboy Who Won't Quit.' Front page material!" Rep +8!`; }},
+      { label: "Teach me words", desc: "Kate teaches you big words. Helps with headline scramble. +3 rep.", need: null, result: (g) => { g.reputation += 3; return `"Okay, 'unprecedented' means it never happened before. 'Scandal' means someone got caught being sus. Got it?" Rep +3!`; }},
+      { label: "Lend me coins", desc: "Kate spots you a few coins.", need: null, result: (g) => { const amt = Math.floor(Math.random()*3)+2; g.coins += amt; return `Kate hands you ${amt} coins. "Don't tell my editor. Consider it an investment in a good source." +${amt}¢!`; }},
+    ]},
+  { name: "Danny Jacobson", title: "The Smart One", emoji: "📖",
+    helps: [
+      { label: "Math tutoring", desc: "Danny helps with math. Makes next math gate easier.", need: null, result: (g) => { g.mathSolved = Math.max(0, g.mathSolved - 2); return `Danny sits you down with a pencil. "Okay, so division is just backwards multiplication. And exponents? That's just multiplication being extra." Math difficulty lowered!`; }},
+      { label: "Strategy advice", desc: "Danny plans your best selling route. +3 coins next sell.", need: null, result: (g) => { g.coins += 3; return `Danny maps out the best corners on a napkin. "Avoid 5th Ave before noon — too many cops. Hit the ferry terminal at rush hour. Trust the math." +3¢!`; }},
+      { label: "Share his food", desc: "Danny shares his lunch. +30 hunger.", need: null, result: (g) => { g.hunger = Math.min(100, g.hunger + 30); return `Danny splits his sandwich with you. "My ma made extra. Don't tell the other guys or I'll have nothing left." +30 hunger!`; }},
+    ]},
+  { name: "Cricket", title: "Jake's Best Friend", emoji: "🦗",
+    helps: [
+      { label: "Cheer me up", desc: "Cricket tells jokes. Mood becomes happy.", need: null, result: (g) => { g.mood = "happy"; return `"Okay okay — why did the newsboy bring a ladder? Because the headlines were too HIGH! ...get it? Like the prices?" You can't help but laugh. Mood: Happy!`; }},
+      { label: "Share his spot", desc: "Cricket lets you sell at his corner. +2 papers sold.", need: "energy", needAmt: 5, result: (g) => { const sold = Math.min(2, g.papersOwned); g.papersOwned -= sold; g.papersSold += sold; g.totalPapersSold += sold; g.coins += sold * 2; g.energy -= 5; return `Cricket waves you over. "This corner's got the best foot traffic! Old ladies LOVE buying from me." Sold ${sold} papers, +${sold*2}¢!`; }},
+      { label: "Walk together", desc: "You and Cricket walk the city. Energy +10, rep +2.", need: null, result: (g) => { g.energy = Math.min(100, g.energy + 10); g.reputation += 2; return `You and Cricket hobble through the Lower East Side. He points out every good alley shortcut. "This city's got secrets, ${g.name}. I know ALL of 'em." Energy +10, Rep +2!`; }},
+    ]},
+  { name: "Spike Connors", title: "King of Brooklyn", emoji: "👊", need: "metSpike",
+    helps: [
+      { label: "Muscle", desc: "Spike scares off anyone bothering you. +5 rep.", need: null, result: (g) => { g.reputation += 5; return `Spike cracks his knuckles. "Anyone messing with ${g.name} is messing with BROOKLYN. And Brooklyn don't play." The Delaneys literally ran. Rep +5!`; }},
+      { label: "Brooklyn connections", desc: "Spike introduces you to Brooklyn newsboys. +10 rep.", need: null, cooldown: true, result: (g) => { g.reputation += 10; return `Spike takes you across the bridge. "Yo! This is ${g.name}. They're with Jake's crew. Respect 'em or deal with me." You now know every newsboy in Brooklyn. Rep +10!`; }},
+      { label: "Tough love", desc: "Spike's version of a pep talk. Energy +15, mood: brave.", need: null, result: (g) => { g.energy = Math.min(100, g.energy + 15); g.mood = "brave"; return `"You look soft right now. That's not gonna fly. Toughen up — you're a NEWSBOY. Act like it." Weirdly motivating? Energy +15, feeling brave!`; }},
+    ]},
+  { name: "Lucky Hanlon", title: "The Gambler", emoji: "🎲",
+    helps: [
+      { label: "Lucky bet", desc: "Lucky places a bet for you. 50/50 chance: +5 or -2 coins.", need: null, result: (g) => { if (Math.random() < 0.5) { g.coins += 5; return `"YOOO the horse came in! We're EATING tonight!" +5¢! Lucky actually won for once!`; } else { g.coins = Math.max(0, g.coins - 2); return `"...okay so MAYBE that horse wasn't a sure thing. My bad." -2¢. Classic Lucky L.`; }}},
+      { label: "Card trick", desc: "Lucky teaches you a card trick. +3 rep.", need: null, result: (g) => { g.reputation += 3; return `"Pick a card, any card... no not THAT one — okay fine. Now watch..." He actually pulls it off. The crowd loves it. Rep +3!`; }},
+      { label: "Street smarts", desc: "Lucky teaches you which corners pay best. +2 coins.", need: null, result: (g) => { g.coins += 2; return `"See that corner by the bank? Rich guys come out at 3pm sharp. That's when you hit 'em with the headlines." Solid tip. +2¢!`; }},
+    ]},
+  { name: "Maggie Larson", title: "The Bowery Beauty", emoji: "🎭",
+    helps: [
+      { label: "Feed me", desc: "Maggie makes you a meal. +50 hunger, +30 thirst.", need: null, result: (g) => { g.hunger = Math.min(100, g.hunger + 50); g.thirst = Math.min(100, g.thirst + 30); return `Maggie sits you down at a table backstage. "Eat, honey. You're skin and bones." Best meal you've had in days. +50 hunger, +30 thirst!`; }},
+      { label: "Theater rest", desc: "Maggie lets you nap backstage. Energy +30.", need: null, result: (g) => { g.energy = Math.min(100, g.energy + 30); return `"Go lay down in the costume room. I'll wake you up in an hour." The velvet costumes make surprisingly good pillows. Energy +30!`; }},
+      { label: "Heal me", desc: "Maggie's home remedy. Cures sickness (if sick).", need: null, result: (g) => { if (g.sick) { g.sick = null; g.sickDaysLeft = 0; return `Maggie brews something that smells TERRIBLE. "Drink it. Don't ask what's in it." ...you feel better instantly. Sickness cured!`; } else { g.energy = Math.min(100, g.energy + 10); return `"You're not sick, but you look tired. Here, have some tea." Energy +10!`; }}},
+    ]},
+  { name: "Leo", title: "Danny's Little Brother", emoji: "🧒",
+    helps: [
+      { label: "Cute sales trick", desc: "Leo does his puppy eyes routine. +3 papers sold.", need: "energy", needAmt: 5, result: (g) => { const sold = Math.min(3, g.papersOwned); g.papersOwned -= sold; g.papersSold += sold; g.totalPapersSold += sold; g.coins += sold * 2; g.energy -= 5; return `Leo looks up at a rich lady with those big eyes. "Please ma'am? We're just little kids..." She buys ${sold} papers AND tips you. Sold ${sold}, +${sold*2}¢! Leo's rizz is UNMATCHED.`; }},
+      { label: "Play a game", desc: "Leo challenges you to marbles. Mood: happy.", need: null, result: (g) => { g.mood = "happy"; return `You and Leo play marbles in the alley. He wins, obviously — kid's got sniper aim. But you're both laughing. Mood: Happy!`; }},
+    ]},
+];
+
+let helpCooldowns = {};
+
+function renderAskHelp(el) {
+  let cards = "";
+  for (let i = 0; i < NPC_HELP.length; i++) {
+    const n = NPC_HELP[i];
+    // Check if NPC is available
+    let locked = false;
+    let lockMsg = "";
+    if (n.need === "metKate" && !game.metKate) { locked = true; lockMsg = "You haven't met Kate yet! Hang out to find her."; }
+    if (n.need === "metSpike" && !game.metSpike) { locked = true; lockMsg = "You haven't met Spike yet! Hang out to find him."; }
+
+    let helpBtns = "";
+    if (!locked) {
+      for (let j = 0; j < n.helps.length; j++) {
+        const h = n.helps[j];
+        let canDo = true;
+        let why = "";
+        if (game.helpsLeft <= 0) { canDo = false; why = "No helps left"; }
+        if (h.need === "energy" && game.energy < (h.needAmt||10)) { canDo = false; why = "Not enough energy"; }
+        if (h.label.includes("papers") && game.papersOwned <= 0) { canDo = false; why = "No papers"; }
+        const cdKey = n.name + "_" + j;
+        if (helpCooldowns[cdKey] === game.day) { canDo = false; why = "Already helped today"; }
+        helpBtns += `<button class="btn" style="width:auto;padding:8px 14px;font-size:0.85em;margin:4px;" ${canDo?"":`disabled title="${why}"`} onclick="doHelp(${i},${j})">${h.label}</button>`;
+      }
+    }
+
+    cards += `<div style="padding:12px;margin:8px 0;background:${locked?"rgba(107,90,72,0.08)":"rgba(139,101,20,0.06)"};border:1px solid ${locked?"#A89880":"#C4B896"};border-radius:8px;${locked?"opacity:0.5;":""}">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
+        <span style="font-size:1.6em;">${n.emoji}</span>
+        <div><span class="npc-name">${n.name}</span> <span class="npc-title-tag">(${n.title})</span></div>
+      </div>
+      ${locked?`<div style="color:#6B5A48;font-size:0.9em;">${lockMsg}</div>`:`<div style="display:flex;flex-wrap:wrap;gap:4px;">${helpBtns}</div>`}
+    </div>`;
+  }
+
+  el.innerHTML = `${renderStats()}<h3>🤝 Ask for Help</h3>
+    <div class="narrative">Who do you wanna ask? Each friend can help once per day.</div>
+    <div style="text-align:center;margin:8px 0;font-size:1.1em;color:#8B6914;">Helps remaining: <strong>${game.helpsLeft}</strong> ${game.helpsLeft<=0?'<span style="color:#8B2500;">(Win a strike to earn more!)</span>':""}</div>
+    ${game.helpsLeft<=0?`<div class="result-box result-bad" style="text-align:center;">You're out of helps! Win the next strike to earn 4 more.</div>`:""}
+    ${cards}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+function doHelp(npcIdx, helpIdx) {
+  if (game.helpsLeft <= 0) return;
+  const n = NPC_HELP[npcIdx];
+  const h = n.helps[helpIdx];
+  const cdKey = n.name + "_" + helpIdx;
+  helpCooldowns[cdKey] = game.day;
+  game.helpsLeft--;
+  const msg = h.result(game);
+  saveGame();
+  const el = document.getElementById("game");
+  el.innerHTML = `${renderStats()}<h3>🤝 ${n.name} Helps Out</h3>
+    ${npc(n.name, n.title, msg)}
+    <div class="result-box result-good">${msg}</div>
+    <button class="btn" onclick="game.screen='askhelp'; render();"><span class="btn-icon">🤝</span> Ask Someone Else</button>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back to Hub</button>`;
+}
+
+// ========== AVATAR SHOP ==========
+const AVATAR_ITEMS = {
+  head: [
+    { emoji: "🧢", name: "Newsboy Cap", cost: 0 },
+    { emoji: "🎩", name: "Top Hat", cost: 15 },
+    { emoji: "👒", name: "Straw Hat", cost: 10 },
+    { emoji: "🎀", name: "Hair Bow", cost: 8 },
+    { emoji: "🤠", name: "Cowboy Hat", cost: 20 },
+    { emoji: "⛑️", name: "Hard Hat", cost: 12 },
+    { emoji: "👑", name: "Crown", cost: 50 },
+    { emoji: "🪖", name: "Army Cap", cost: 18 },
+    { emoji: "🧣", name: "Headscarf", cost: 6 },
+    { emoji: "🎭", name: "Mask", cost: 25 },
+  ],
+  face: [
+    { emoji: "😊", name: "Friendly", cost: 0 },
+    { emoji: "😎", name: "Cool", cost: 5 },
+    { emoji: "🤨", name: "Suspicious", cost: 5 },
+    { emoji: "😤", name: "Tough", cost: 8 },
+    { emoji: "🥺", name: "Puppy Eyes", cost: 8 },
+    { emoji: "😏", name: "Smirk", cost: 10 },
+    { emoji: "🤓", name: "Nerd", cost: 10 },
+    { emoji: "😈", name: "Mischief", cost: 15 },
+    { emoji: "🧐", name: "Monocle", cost: 20 },
+    { emoji: "🥸", name: "Disguise", cost: 25 },
+  ],
+  outfit: [
+    { emoji: "👔", name: "Basic Shirt", cost: 0 },
+    { emoji: "🦺", name: "Newsboy Vest", cost: 10 },
+    { emoji: "🧥", name: "Fancy Coat", cost: 20 },
+    { emoji: "👗", name: "Dress", cost: 15 },
+    { emoji: "🥋", name: "Fighter Gi", cost: 25 },
+    { emoji: "🎽", name: "Striped Shirt", cost: 12 },
+    { emoji: "👘", name: "Fancy Robe", cost: 30 },
+    { emoji: "🧑‍🎨", name: "Artist Smock", cost: 18 },
+    { emoji: "🤵", name: "Tuxedo", cost: 40 },
+    { emoji: "🦸", name: "Hero Cape", cost: 50 },
+  ],
+  accessory: [
+    { emoji: "", name: "None", cost: 0 },
+    { emoji: "🕶️", name: "Sunglasses", cost: 8 },
+    { emoji: "📿", name: "Necklace", cost: 10 },
+    { emoji: "⌚", name: "Pocket Watch", cost: 15 },
+    { emoji: "🧤", name: "Gloves", cost: 10 },
+    { emoji: "🎒", name: "Backpack", cost: 12 },
+    { emoji: "🌹", name: "Rose", cost: 5 },
+    { emoji: "🪈", name: "Harmonica", cost: 14 },
+    { emoji: "🗡️", name: "Sword Pin", cost: 20 },
+    { emoji: "✨", name: "Sparkle", cost: 30 },
+  ],
+};
+
+function getAvatarDisplay(av) {
+  av = av || game.avatar;
+  return `<span style="font-size:2em;">${av.head||""}${av.face||"😊"}${av.outfit||""}${av.accessory||""}</span>`;
+}
+
+function buyAvatar(slot, emoji) {
+  const item = AVATAR_ITEMS[slot].find(i => i.emoji === emoji);
+  if (!item) return;
+  if (!game.avatarOwned.includes(emoji) && emoji !== "") {
+    if (game.coins < item.cost) return;
+    game.coins -= item.cost;
+    game.avatarOwned.push(emoji);
+  }
+  game.avatar[slot] = emoji;
+  saveGame();
+  renderAvatarShop(document.getElementById("game"));
+}
+
+function renderAvatarShop(el) {
+  let sections = "";
+  const slots = [
+    { key: "head", label: "Head" },
+    { key: "face", label: "Face" },
+    { key: "outfit", label: "Outfit" },
+    { key: "accessory", label: "Accessory" },
+  ];
+  for (const slot of slots) {
+    let items = "";
+    for (const item of AVATAR_ITEMS[slot.key]) {
+      const owned = game.avatarOwned.includes(item.emoji) || item.cost === 0;
+      const equipped = game.avatar[slot.key] === item.emoji;
+      const canBuy = owned || game.coins >= item.cost;
+      items += `<button style="display:inline-flex;flex-direction:column;align-items:center;padding:8px;margin:4px;min-width:60px;border-radius:8px;cursor:${canBuy?"pointer":"default"};border:2px solid ${equipped?"#8B2500":owned?"#6B8E23":"#C4B896"};background:${equipped?"rgba(139,37,0,0.1)":owned?"rgba(107,142,35,0.05)":"#E8E4D8"};font-family:'Special Elite',monospace;${canBuy?"":"opacity:0.5;"}" onclick="buyAvatar('${slot.key}','${item.emoji}')" ${canBuy?"":"disabled"}>
+        <span style="font-size:1.5em;">${item.emoji||"❌"}</span>
+        <span style="font-size:0.7em;color:#6B5A48;">${item.name}</span>
+        ${equipped?'<span style="font-size:0.65em;color:#8B2500;">EQUIPPED</span>':owned?'<span style="font-size:0.65em;color:#6B8E23;">OWNED</span>':`<span style="font-size:0.65em;color:#8B6914;">${item.cost}¢</span>`}
+      </button>`;
+    }
+    sections += `<div style="margin:10px 0;"><div style="font-weight:bold;color:#6B4A12;margin-bottom:4px;">${slot.label}:</div><div style="display:flex;flex-wrap:wrap;gap:2px;">${items}</div></div>`;
+  }
+
+  el.innerHTML = `${renderStats()}<h3>👤 Avatar Shop</h3>
+    <div style="text-align:center;padding:15px;margin:10px 0;background:#DDD8CC;border:2px solid #8B6914;border-radius:8px;">
+      <div style="font-size:0.9em;color:#6B5A48;margin-bottom:5px;">Your Look:</div>
+      ${getAvatarDisplay()}
+      <div style="font-size:0.9em;color:#8B6914;margin-top:5px;">${game.name}</div>
+    </div>
+    ${sections}
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== UPGRADES SHOP ==========
+const UPGRADES = [
+  { id: "maxEnergy", name: "Stamina Training", desc: "+10 max energy per level.", emoji: "💪", baseCost: 10, maxLevel: 5, effect: (lvl) => `Max energy: ${100 + lvl * 10}` },
+  { id: "sellPower", name: "Silver Tongue", desc: "+1 coin per sell action per level.", emoji: "🗣️", baseCost: 12, maxLevel: 5, effect: (lvl) => `+${lvl} coins per sell` },
+  { id: "repBoost", name: "Street Cred", desc: "+2 rep per sell per level.", emoji: "⭐", baseCost: 15, maxLevel: 5, effect: (lvl) => `+${lvl * 2} rep per sell` },
+  { id: "hungerSlow", name: "Iron Stomach", desc: "Hunger drains 20% slower per level.", emoji: "🍞", baseCost: 10, maxLevel: 3, effect: (lvl) => `Hunger drain -${lvl * 20}%` },
+  { id: "thirstSlow", name: "Camel Mode", desc: "Thirst drains 20% slower per level.", emoji: "💧", baseCost: 10, maxLevel: 3, effect: (lvl) => `Thirst drain -${lvl * 20}%` },
+  { id: "sickResist", name: "Immune System", desc: "25% less likely to get sick per level.", emoji: "🛡️", baseCost: 20, maxLevel: 3, effect: (lvl) => `Sick chance -${lvl * 25}%` },
+  { id: "paperBonus", name: "Headline Expert", desc: "+1 paper sold per sell per level.", emoji: "📰", baseCost: 18, maxLevel: 3, effect: (lvl) => `+${lvl} papers per sell` },
+  { id: "strikeForce", name: "Rally Leader", desc: "+3 solidarity per strike per level.", emoji: "✊", baseCost: 20, maxLevel: 3, effect: (lvl) => `+${lvl * 3} solidarity per strike` },
+  { id: "sleepBonus", name: "Dream Investor", desc: "+2 passive coins per sleep per level.", emoji: "💰", baseCost: 25, maxLevel: 3, effect: (lvl) => `+${lvl * 2} coins per sleep` },
+  { id: "mathSkip", name: "Math Genius", desc: "10% chance to auto-pass math gate per level.", emoji: "🧠", baseCost: 30, maxLevel: 3, effect: (lvl) => `${lvl * 10}% auto-pass` },
+];
+
+function getUpgradeLevel(id) { return game.upgrades[id] || 0; }
+function getUpgradeCost(id) {
+  const u = UPGRADES.find(x => x.id === id);
+  const lvl = getUpgradeLevel(id);
+  return Math.floor(u.baseCost * (1 + lvl * 0.6));
+}
+
+function buyUpgrade(id) {
+  const u = UPGRADES.find(x => x.id === id);
+  const lvl = getUpgradeLevel(id);
+  if (lvl >= u.maxLevel) return;
+  const cost = getUpgradeCost(id);
+  if (game.coins < cost) return;
+  game.coins -= cost;
+  game.upgrades[id] = lvl + 1;
+  saveGame();
+  renderUpgrades(document.getElementById("game"));
+}
+
+function renderUpgrades(el) {
+  let items = "";
+  for (const u of UPGRADES) {
+    const lvl = getUpgradeLevel(u.id);
+    const maxed = lvl >= u.maxLevel;
+    const cost = getUpgradeCost(u.id);
+    const canBuy = !maxed && game.coins >= cost;
+    const pips = Array.from({length: u.maxLevel}, (_, i) => `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;border:1px solid #8B6914;background:${i < lvl ? "#D4A520" : "#DDD8CC"};margin:0 2px;"></span>`).join("");
+    items += `<div style="display:flex;align-items:center;gap:12px;padding:10px;margin:6px 0;background:${maxed?"rgba(107,142,35,0.1)":"rgba(139,101,20,0.05)"};border:1px solid ${maxed?"#6B8E23":"#C4B896"};border-radius:8px;">
+      <div style="font-size:1.8em;min-width:40px;text-align:center;">${u.emoji}</div>
+      <div style="flex:1;">
+        <div style="font-weight:bold;color:#1A1A1A;">${u.name} ${maxed?'<span style="color:#6B8E23;">MAX</span>':""}</div>
+        <div style="font-size:0.85em;color:#6B5A48;">${u.desc}</div>
+        <div style="margin-top:4px;">${pips}</div>
+        <div style="font-size:0.8em;color:#8B6914;">${u.effect(lvl)}</div>
+      </div>
+      <div style="text-align:right;min-width:70px;">
+        ${maxed?'<span style="color:#6B8E23;">✓ MAX</span>':`<button class="btn" style="width:auto;padding:6px 14px;font-size:0.85em;margin:0;${canBuy?"":"opacity:0.5;pointer-events:none;"}" onclick="buyUpgrade('${u.id}')">${cost}¢</button>`}
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = `${renderStats()}<h3>⬆️ Upgrades</h3>
+    ${npc("Danny Jacobson","The Smart One","Invest in yourself, ${game.name}! These are permanent — they stick with you forever. Big brain move fr.")}
+    <div style="margin:10px 0;">${items}</div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== LEADERBOARD ==========
+// Real players only — stored in localStorage, shared when multiple people play on same device
+// or via future server sync
+
+function getLeaderboardData() {
+  try {
+    const d = localStorage.getItem("extraextra_leaderboard");
+    return d ? JSON.parse(d) : [];
+  } catch(e) { return []; }
+}
+
+function saveToLeaderboard() {
+  if (!game.name) return;
+  const lb = getLeaderboardData();
+  // Update or add player entry
+  const existing = lb.findIndex(p => p.name === game.name);
+  const entry = {
+    name: game.name,
+    avatar: game.avatar,
+    papers: game.totalPapersSold,
+    rep: game.reputation,
+    strikes: game.cycle - 1,
+    days: game.day,
+    coins: game.coins,
+    updated: Date.now(),
+  };
+  if (existing >= 0) lb[existing] = entry;
+  else lb.push(entry);
+  try { localStorage.setItem("extraextra_leaderboard", JSON.stringify(lb)); } catch(e) {}
+}
+
+function renderLeaderboard(el) {
+  saveToLeaderboard();
+  const lb = getLeaderboardData();
+
+  const tabs = [
+    { key: "papers", label: "Papers Sold", emoji: "📰" },
+    { key: "rep", label: "Reputation", emoji: "⭐" },
+    { key: "strikes", label: "Strikes Won", emoji: "✊" },
+    { key: "days", label: "Days Survived", emoji: "📅" },
+  ];
+
+  const sortKey = window._lbSort || "papers";
+  lb.sort((a, b) => b[sortKey] - a[sortKey]);
+
+  let tabHTML = tabs.map(t => `<button class="btn" style="width:auto;padding:6px 12px;font-size:0.85em;margin:2px;${t.key===sortKey?"background:#A08868;color:#fff;border-color:#8B2500;":""}" onclick="window._lbSort='${t.key}';game.screen='leaderboard';render();">${t.emoji} ${t.label}</button>`).join("");
+
+  let rows = "";
+  if (lb.length === 0) {
+    rows = `<div class="result-box result-neutral" style="text-align:center;">No players yet! You'll be the first on the board.</div>`;
+  }
+  for (let i = 0; i < lb.length; i++) {
+    const p = lb[i];
+    const rank = i + 1;
+    const medal = rank === 1 ? "🥇" : rank === 2 ? "🥈" : rank === 3 ? "🥉" : `#${rank}`;
+    const isYou = p.name === game.name;
+    const bg = isYou ? "rgba(139,37,0,0.1)" : (i % 2 === 0 ? "rgba(139,101,20,0.04)" : "transparent");
+    const border = isYou ? "2px solid #8B2500" : "1px solid #C4B896";
+    rows += `<div style="display:flex;align-items:center;gap:8px;padding:8px;margin:3px 0;background:${bg};border:${border};border-radius:6px;">
+      <span style="min-width:35px;text-align:center;font-weight:bold;color:#8B6914;">${medal}</span>
+      <span style="min-width:50px;font-size:0.9em;">${getAvatarDisplay(p.avatar).replace('2em','1em')}</span>
+      <span style="flex:1;font-weight:${isYou?"bold":"normal"};color:${isYou?"#8B2500":"#1A1A1A"};">${p.name}${isYou?" (you)":""}</span>
+      <span style="font-weight:bold;color:#8B6914;">${p[sortKey]}</span>
+    </div>`;
+  }
+
+  el.innerHTML = `${renderStats()}<h3>🏆 Leaderboard</h3>
+    <div style="font-size:0.85em;color:#6B5A48;text-align:center;margin-bottom:8px;">Real players only! Share the game so friends can compete.</div>
+    <div style="display:flex;flex-wrap:wrap;gap:4px;margin:8px 0;justify-content:center;">${tabHTML}</div>
+    <div style="margin:10px 0;">${rows}</div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== NEWSBOY CHAT ==========
+// Real players only — stored in localStorage, shared when multiple people play on same device
+
+function getChatData() {
+  try { const d = localStorage.getItem("extraextra_chat"); return d ? JSON.parse(d) : []; } catch(e) { return []; }
+}
+
+function saveChatData(msgs) {
+  try { localStorage.setItem("extraextra_chat", JSON.stringify(msgs.slice(-100))); } catch(e) {}
+}
+
+function sendChat() {
+  const input = document.getElementById("chatInput");
+  const msg = input.value.trim();
+  if (!msg) return;
+  const msgs = getChatData();
+  msgs.push({ name: game.name, msg: msg, avatar: game.avatar, day: game.day, time: Date.now() });
+  saveChatData(msgs);
+  input.value = "";
+  renderChat(document.getElementById("game"));
+}
+
+function renderChat(el) {
+  const allMsgs = getChatData();
+
+  let msgHTML = "";
+  if (allMsgs.length === 0) {
+    msgHTML = `<div class="result-box result-neutral" style="text-align:center;">No messages yet! Be the first to say something.</div>`;
+  }
+  for (const m of allMsgs.slice(-20)) {
+    const isYou = m.name === game.name;
+    const bg = isYou ? "rgba(139,37,0,0.08)" : "rgba(139,101,20,0.04)";
+    const border = isYou ? "#8B2500" : "#C4B896";
+    const avatarDisplay = getAvatarDisplay(m.avatar).replace('2em','1.2em');
+    msgHTML += `<div style="display:flex;gap:8px;padding:8px;margin:4px 0;background:${bg};border:1px solid ${border};border-radius:8px;">
+      <div style="min-width:45px;text-align:center;">${avatarDisplay}</div>
+      <div style="flex:1;">
+        <div style="font-weight:bold;color:${isYou?"#8B2500":"#6B4A12"};font-size:0.9em;">${m.name}${isYou?" (you)":""} <span style="color:#A89880;font-weight:normal;font-size:0.8em;">Day ${m.day||"?"}</span></div>
+        <div style="color:#1A1A1A;font-size:0.95em;">${m.msg}</div>
+      </div>
+    </div>`;
+  }
+
+  el.innerHTML = `${renderStats()}<h3>💬 Newsboy Chat</h3>
+    <div style="font-size:0.85em;color:#6B5A48;text-align:center;margin-bottom:8px;">Share the game with friends to chat! Real players only.</div>
+    <div style="max-height:400px;overflow-y:auto;margin:10px 0;padding:5px;border:1px solid #C4B896;border-radius:8px;background:#E8E4D8;">
+      ${msgHTML}
+    </div>
+    <div style="display:flex;gap:8px;margin:10px 0;">
+      <input type="text" id="chatInput" placeholder="Say something..." maxlength="100" style="flex:1;" onkeydown="if(event.key==='Enter')sendChat()" />
+      <button class="btn" style="width:auto;padding:10px 20px;" onclick="sendChat()">Send</button>
+    </div>
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back</button>`;
+}
+
+// ========== ADMIN PANEL ==========
+function adminSet(key, val) {
+  const v = parseFloat(val);
+  if (!isNaN(v)) game[key] = v;
+  saveGame();
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminSetStr(key, val) {
+  game[key] = val;
+  saveGame();
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminGiveAllItems() {
+  for (const item of SHOP_ITEMS) {
+    if (item.type === "equip" && !game.inventory.includes(item.id)) {
+      game.inventory.push(item.id);
+      game.shopBought.push(item.id);
+    }
+  }
+  if (!NYC_AREAS["Wall Street"]) NYC_AREAS["Wall Street"] = { desc: "The money district.", paperBonus: 1.3 };
+  saveGame();
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminGiveAllAvatar() {
+  for (const slot in AVATAR_ITEMS) {
+    for (const item of AVATAR_ITEMS[slot]) {
+      if (item.emoji && !game.avatarOwned.includes(item.emoji)) game.avatarOwned.push(item.emoji);
+    }
+  }
+  saveGame();
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminMaxUpgrades() {
+  for (const u of UPGRADES) { game.upgrades[u.id] = u.maxLevel; }
+  saveGame();
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminCureSick() {
+  game.sick = null; game.sickDaysLeft = 0;
+  saveGame();
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminClearChat() {
+  try { localStorage.removeItem("extraextra_chat"); } catch(e) {}
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminClearLeaderboard() {
+  try { localStorage.removeItem("extraextra_leaderboard"); } catch(e) {}
+  renderAdmin(document.getElementById("game"));
+}
+
+function adminDeletePlayer(name) {
+  const lb = getLeaderboardData().filter(p => p.name !== name);
+  try { localStorage.setItem("extraextra_leaderboard", JSON.stringify(lb)); } catch(e) {}
+  renderAdmin(document.getElementById("game"));
+}
+
+function renderAdmin(el) {
+  const sick = getSickInfo();
+  const lb = getLeaderboardData();
+  const chatMsgs = getChatData();
+
+  // Stat editor rows
+  function statRow(label, key, emoji) {
+    return `<div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+      <span style="min-width:30px;text-align:center;">${emoji}</span>
+      <span style="min-width:100px;color:#6B4A12;">${label}</span>
+      <input type="number" value="${game[key]}" style="width:80px;padding:6px;margin:0;" onchange="adminSet('${key}',this.value)" />
+    </div>`;
+  }
+
+  // Leaderboard management
+  let lbRows = "";
+  if (lb.length === 0) {
+    lbRows = `<div style="color:#6B5A48;font-size:0.9em;">No players on leaderboard.</div>`;
+  }
+  for (const p of lb) {
+    lbRows += `<div style="display:flex;align-items:center;gap:8px;padding:6px;margin:3px 0;background:rgba(139,101,20,0.05);border:1px solid #C4B896;border-radius:6px;">
+      <span style="flex:1;font-weight:bold;color:#1A1A1A;">${p.name}</span>
+      <span style="color:#6B5A48;font-size:0.85em;">📰${p.papers} ⭐${p.rep} ✊${p.strikes}</span>
+      <button style="background:#8B2500;color:#fff;border:none;border-radius:4px;padding:4px 10px;cursor:pointer;font-family:'Special Elite',monospace;font-size:0.8em;" onclick="if(confirm('Delete ${p.name} from leaderboard?'))adminDeletePlayer('${p.name}')">Delete</button>
+    </div>`;
+  }
+
+  // Chat management
+  let chatInfo = `<span style="color:#6B5A48;">${chatMsgs.length} messages</span>`;
+
+  // Sickness selector
+  let sickOptions = `<option value="">None (Healthy)</option>`;
+  for (const s of SICKNESSES) {
+    sickOptions += `<option value="${s.id}" ${game.sick===s.id?"selected":""}>${s.emoji} ${s.name}</option>`;
+  }
+
+  // Mood selector
+  let moodOptions = "";
+  for (const m in MOODS) {
+    moodOptions += `<option value="${m}" ${game.mood===m?"selected":""}>${MOODS[m].emoji} ${MOODS[m].label}</option>`;
+  }
+
+  el.innerHTML = `
+    <div style="border-bottom:3px solid #8B2500;padding-bottom:10px;margin-bottom:15px;">
+      <h3 style="color:#8B2500;">⚙️ Admin Panel</h3>
+      <div style="font-size:0.85em;color:#6B5A48;">Full control over the game. Changes save instantly.</div>
+    </div>
+
+    <div class="newspaper-border" style="margin:10px 0;">
+      <div style="font-family:'Playfair Display',serif;color:#8B6914;font-size:1.1em;margin-bottom:8px;">💰 Player Stats</div>
+      ${statRow("Coins","coins","💰")}
+      ${statRow("Energy","energy","⚡")}
+      ${statRow("Reputation","reputation","⭐")}
+      ${statRow("Papers Owned","papersOwned","📰")}
+      ${statRow("Total Sold","totalPapersSold","🗞️")}
+      ${statRow("Day","day","📅")}
+      ${statRow("Cycle","cycle","🔄")}
+      ${statRow("Hunger","hunger","🍞")}
+      ${statRow("Thirst","thirst","💧")}
+      ${statRow("Helps Left","helpsLeft","🤝")}
+      ${statRow("Age","age","🎂")}
+      ${statRow("Math Solved","mathSolved","🧮")}
+      ${statRow("Solidarity","strikeSolidarity","✊")}
+      ${statRow("Strike Actions","strikeActions","📢")}
+    </div>
+
+    <div class="newspaper-border" style="margin:10px 0;">
+      <div style="font-family:'Playfair Display',serif;color:#8B6914;font-size:1.1em;margin-bottom:8px;">🏥 Health & Mood</div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="min-width:30px;text-align:center;">🤒</span>
+        <span style="min-width:100px;color:#6B4A12;">Sickness</span>
+        <select style="flex:1;padding:6px;margin:0;" onchange="if(this.value){const s=SICKNESSES.find(x=>x.id===this.value);game.sick=s.id;game.sickDaysLeft=s.duration;}else{game.sick=null;game.sickDaysLeft=0;}saveGame();renderAdmin(document.getElementById('game'));">${sickOptions}</select>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="min-width:30px;text-align:center;">😊</span>
+        <span style="min-width:100px;color:#6B4A12;">Mood</span>
+        <select style="flex:1;padding:6px;margin:0;" onchange="game.mood=this.value;saveGame();renderAdmin(document.getElementById('game'));">${moodOptions}</select>
+      </div>
+      <button class="btn" style="margin-top:8px;" onclick="adminCureSick()"><span class="btn-icon">💊</span> Cure All Sickness</button>
+    </div>
+
+    <div class="newspaper-border" style="margin:10px 0;">
+      <div style="font-family:'Playfair Display',serif;color:#8B6914;font-size:1.1em;margin-bottom:8px;">🎮 Game Toggles</div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="min-width:30px;text-align:center;">✊</span>
+        <span style="min-width:120px;color:#6B4A12;">Strike Active</span>
+        <button class="btn" style="width:auto;padding:6px 16px;margin:0;font-size:0.85em;" onclick="game.strikeStarted=!game.strikeStarted;saveGame();renderAdmin(document.getElementById('game'));">${game.strikeStarted?"ON — Click to END":"OFF — Click to START"}</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="min-width:30px;text-align:center;">👫</span>
+        <span style="min-width:120px;color:#6B4A12;">Has Folks</span>
+        <button class="btn" style="width:auto;padding:6px 16px;margin:0;font-size:0.85em;" onclick="game.hasFolks=!game.hasFolks;saveGame();renderAdmin(document.getElementById('game'));">${game.hasFolks?"YES — Click to remove":"NO — Click to add"}</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="min-width:30px;text-align:center;">📰</span>
+        <span style="min-width:120px;color:#6B4A12;">Met Kate</span>
+        <button class="btn" style="width:auto;padding:6px 16px;margin:0;font-size:0.85em;" onclick="game.metKate=!game.metKate;saveGame();renderAdmin(document.getElementById('game'));">${game.metKate?"YES":"NO"}</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="min-width:30px;text-align:center;">👊</span>
+        <span style="min-width:120px;color:#6B4A12;">Met Spike</span>
+        <button class="btn" style="width:auto;padding:6px 16px;margin:0;font-size:0.85em;" onclick="game.metSpike=!game.metSpike;saveGame();renderAdmin(document.getElementById('game'));">${game.metSpike?"YES":"NO"}</button>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;margin:4px 0;">
+        <span style="min-width:30px;text-align:center;">🧠</span>
+        <span style="min-width:120px;color:#6B4A12;">Has Autism</span>
+        <button class="btn" style="width:auto;padding:6px 16px;margin:0;font-size:0.85em;" onclick="game.hasAutism=!game.hasAutism;saveGame();renderAdmin(document.getElementById('game'));">${game.hasAutism?"YES":"NO"}</button>
+      </div>
+    </div>
+
+    <div class="newspaper-border" style="margin:10px 0;">
+      <div style="font-family:'Playfair Display',serif;color:#8B6914;font-size:1.1em;margin-bottom:8px;">🎁 Give Items</div>
+      <button class="btn" onclick="game.coins+=100;saveGame();renderAdmin(document.getElementById('game'));"><span class="btn-icon">💰</span> +100 Coins</button>
+      <button class="btn" onclick="game.papersOwned+=50;saveGame();renderAdmin(document.getElementById('game'));"><span class="btn-icon">📰</span> +50 Papers</button>
+      <button class="btn" onclick="game.reputation+=50;saveGame();renderAdmin(document.getElementById('game'));"><span class="btn-icon">⭐</span> +50 Rep</button>
+      <button class="btn" onclick="game.energy=100+getUpgradeLevel('maxEnergy')*10;saveGame();renderAdmin(document.getElementById('game'));"><span class="btn-icon">⚡</span> Max Energy</button>
+      <button class="btn" onclick="game.hunger=100;game.thirst=100;saveGame();renderAdmin(document.getElementById('game'));"><span class="btn-icon">🍽️</span> Max Hunger & Thirst</button>
+      <button class="btn" onclick="game.helpsLeft+=10;saveGame();renderAdmin(document.getElementById('game'));"><span class="btn-icon">🤝</span> +10 Helps</button>
+      <button class="btn" onclick="adminGiveAllItems()"><span class="btn-icon">🛒</span> Unlock All Shop Items</button>
+      <button class="btn" onclick="adminGiveAllAvatar()"><span class="btn-icon">👤</span> Unlock All Avatar Items</button>
+      <button class="btn" onclick="adminMaxUpgrades()"><span class="btn-icon">⬆️</span> Max All Upgrades</button>
+    </div>
+
+    <div class="newspaper-border" style="margin:10px 0;">
+      <div style="font-family:'Playfair Display',serif;color:#8B6914;font-size:1.1em;margin-bottom:8px;">🏆 Leaderboard Management</div>
+      ${lbRows}
+      <button class="btn" style="margin-top:8px;" onclick="if(confirm('Clear the entire leaderboard?'))adminClearLeaderboard()"><span class="btn-icon">🗑️</span> Clear Entire Leaderboard</button>
+    </div>
+
+    <div class="newspaper-border" style="margin:10px 0;">
+      <div style="font-family:'Playfair Display',serif;color:#8B6914;font-size:1.1em;margin-bottom:8px;">💬 Chat Management</div>
+      <div style="margin:4px 0;">${chatInfo}</div>
+      <button class="btn" onclick="if(confirm('Delete all chat messages?'))adminClearChat()"><span class="btn-icon">🗑️</span> Clear All Chat Messages</button>
+    </div>
+
+    <div class="newspaper-border" style="margin:10px 0;border-color:#8B2500;">
+      <div style="font-family:'Playfair Display',serif;color:#8B2500;font-size:1.1em;margin-bottom:8px;">⚠️ Danger Zone</div>
+      <button class="btn" style="border-color:#8B2500;" onclick="if(confirm('Delete your save and start over? This cannot be undone!')){deleteSave();resetGame();}"><span class="btn-icon">💀</span> Delete Save & Reset Game</button>
+      <button class="btn" style="border-color:#8B2500;" onclick="if(confirm('Delete ALL data? Save, leaderboard, chat — everything?')){deleteSave();adminClearChat();adminClearLeaderboard();resetGame();}"><span class="btn-icon">🔥</span> Nuke Everything — Full Reset</button>
+    </div>
+
+    <button class="btn" onclick="game.screen='hub'; render();"><span class="btn-icon">←</span> Back to Hub</button>`;
+}
+
+// ========== SLEEP ==========
+function renderSleep(el) {
+  game.day++; game.rallyJustWon=false;
+  // Energy restore (capped if exhausted)
+  const sick = getSickInfo();
+  const maxE = 100 + getUpgradeLevel("maxEnergy") * 10;
+  const cap = (sick && sick.energyCap) ? Math.min(sick.energyCap, maxE) : maxE;
+  game.energy = cap;
+  // Hunger/thirst decrease overnight
+  game.hunger = Math.max(0, game.hunger - 15);
+  game.thirst = Math.max(0, game.thirst - 20);
+  // Sickness recovery
+  if (game.sick) { game.sickDaysLeft--; if (game.sickDaysLeft <= 0) { game.sick = null; game.sickDaysLeft = 0; } }
+  // Try getting sick
+  tryGetSick();
+  // Update mood
+  updateMood();
+  // Sleep income
+  const sleepIncome = getEquipValue("sleepIncome") + getUpgradeLevel("sleepBonus") * 2; game.coins += sleepIncome;
+  const s=game.papersSold; game.papersSold=0;
+  // Birthday check
+  const bday = birthdayHTML();
+  // Sickness display
+  const sickNow = getSickInfo();
+  const newSickMsg = sickNow && game.sickDaysLeft === sickNow.duration ? `<div class="result-box result-bad">${sickNow.emoji} Oh no — you woke up sick! <strong>${sickNow.name}</strong>: ${sickNow.desc}</div>` : "";
+  const recoveredMsg = !game.sick && !sickNow ? "" : "";
+  let t, loc;
+  if (game.hasFolks) {
+    // Dinner at home with family
+    game.hunger = Math.min(100, game.hunger + 40);
+    game.thirst = Math.min(100, game.thirst + 30);
+    const dinners = [
+      "Ma made her famous stew tonight. The whole apartment smells amazing. You eat two bowls.",
+      "Pa is home early. The family sits around the table and you tell them about your day selling papers. Ma keeps putting more bread on your plate.",
+      "Your folks saved you a plate. It's warm and there's extra potatoes. \"You work too hard,\" Ma says. \"Eat.\"",
+      "Dinner is soup and fresh bread. Pa asks about the strike. Ma says to be careful. You promise you will.",
+      "The whole family eats together. It's noisy and cramped but it feels like home. Ma made pie for dessert.",
+      "Pa brings home a chicken! The whole family eats like kings tonight. Even your little cousins get seconds.",
+      "Ma notices you look tired. She makes you hot tea and tucks you in like you're still little. Lowkey needed that fr.",
+    ];
+    t = dinners[Math.floor(Math.random() * dinners.length)];
+    loc = "Home — Dinner with the Family";
+  } else {
+    const lodging = ["Cricket's already snoring. Bro fell asleep mid-sentence.","Lucky deals one more hand of cards. Bro never stops gambling fr.","Jake sketches on the rooftop. His art is lowkey fire.","Danny reads from a book. Sigma grindset.","You count your coins one more time. Securing the bag.","The lodging house is quiet for once. Peaceful vibes.","Someone's playing harmonica downstairs. Cozy fr."];
+    t = lodging[Math.floor(Math.random() * lodging.length)];
+    loc = "Lodging House — Night";
+  }
+  el.innerHTML = `<div style="text-align:center;padding-top:40px;"><h3 style="border:none;">End of Day ${game.day-1}</h3>
+    <div class="location-tag">${loc}</div>
+    <div class="narrative" style="text-align:center;">${t}</div>
+    ${game.hasFolks?`<div class="result-box result-good" style="text-align:center;">🍽️ Ma's cooking: +40 hunger, +30 thirst. Home cooked meals hit different.</div>`:""}
+    <div style="text-align:center;margin:8px 0;">Mood: ${moodHTML()}</div>
+    ${bday}${newSickMsg}${sickStatusHTML()}
+    <div class="result-box result-neutral" style="text-align:center;">Sold today: <strong>${s}</strong> | Coins: <strong>${game.coins}¢</strong>${sleepIncome>0?` (+${sleepIncome} overnight)`:""}<br>Rep: <strong>${game.reputation}</strong> | Math: <strong>${game.mathSolved}</strong> | Strikes won: <strong>${game.cycle-1}</strong>
+    ${game.strikeStarted?`<br>Solidarity: <strong>${game.strikeSolidarity}%</strong>`:""}</div>
+    ${renderCheckup()}
+    <div style="margin-top:15px;color:#6B5A48;">Energy restored!${cap<100?" (capped due to sickness)":""}</div>
+    <button class="btn" onclick="game.screen='hub'; render();" style="max-width:300px;margin:20px auto;"><span class="btn-icon">☀️</span> Day ${game.day} — Carry the Banner!</button></div>`;
+}
+
+function resetGame() {
+  game = { screen:"title",name:"",gender:"",age:0,area:"",hobby:"",hasFolks:false,worksForMaggie:false,
+    coins:2,papersOwned:0,papersSold:0,totalPapersSold:0,
+    reputation:0,energy:100,day:1,strikeStarted:false,strikeSolidarity:0,strikeActions:0,
+    rallyHeld:false,rallyImpact:0,metKate:false,metSpike:false,cricketArrested:false,jakeAlmostQuit:false,
+    mathSolved:0,miniGamesWon:0,hasAutism:false,cycle:1,totalCycles:0,lifetimeCoins:0,lifetimePapers:0,lastRallyDay:0,rallyJustWon:false,inventory:[],shopBought:[],sick:null,sickDaysLeft:0,mood:"happy",moodTimer:0,birthday:0,hunger:100,thirst:100,helpsLeft:1,avatar:{head:"🧢",face:"😊",outfit:"👔",accessory:""},avatarOwned:["🧢","😊","👔"],upgrades:{},chatMessages:[] };
+  selectedGender=""; selectedFolks=null; selectedMaggie=null; selectedAutism=null; render();
+}
+
+// ========== SAVE HELPERS ==========
+function hasSaveData() {
+  try { const s = localStorage.getItem("extraextra_save"); if (s) { const d = JSON.parse(s); return !!(d && d.name); } } catch(e) {} return false;
+}
+function getSaveName() {
+  try { const s = localStorage.getItem("extraextra_save"); if (s) { return JSON.parse(s).name || ""; } } catch(e) {} return "";
+}
+function getSaveDay() {
+  try { const s = localStorage.getItem("extraextra_save"); if (s) { return JSON.parse(s).day || 1; } } catch(e) {} return 1;
+}
+function loadAndResume() {
+  loadGame();
+  game.screen = "hub";
+  render();
+}
+
+// ========== SAVE / LOAD ==========
+function saveGame() {
+  try { localStorage.setItem("extraextra_save", JSON.stringify(game)); } catch(e) {}
+}
+
+function loadGame() {
+  try {
+    const s = localStorage.getItem("extraextra_save");
+    if (s) {
+      const saved = JSON.parse(s);
+      // Only load if the save has a name (actual game in progress)
+      if (saved && saved.name) {
+        // Merge saved data into game, keeping defaults for any new fields
+        for (const key in saved) { if (saved.hasOwnProperty(key)) game[key] = saved[key]; }
+        // Ensure new fields have defaults if missing from old saves
+        if (game.helpsLeft === undefined) game.helpsLeft = 1;
+        if (game.hunger === undefined) game.hunger = 100;
+        if (game.thirst === undefined) game.thirst = 100;
+        if (game.inventory === undefined) game.inventory = [];
+        if (game.shopBought === undefined) game.shopBought = [];
+        if (game.avatar === undefined) game.avatar = {head:"🧢",face:"😊",outfit:"👔",accessory:""};
+        if (game.avatarOwned === undefined) game.avatarOwned = ["🧢","😊","👔"];
+        if (game.upgrades === undefined) game.upgrades = {};
+        if (game.chatMessages === undefined) game.chatMessages = [];
+        return true;
+      }
+    }
+  } catch(e) {}
+  return false;
+}
+
+function deleteSave() {
+  try { localStorage.removeItem("extraextra_save"); } catch(e) {}
+}
+
+// Auto-save after every screen change
+const originalRender = render;
+render = function() {
+  originalRender();
+  if (game.name && game.screen !== "title") saveGame();
+};
+
+// Load on startup
+const hadSave = loadGame();
+if (hadSave && game.screen !== "title") {
+  // Resume from hub if mid-game
+  game.screen = "hub";
+}
+render();
+</script>
+</body>
+</html>
